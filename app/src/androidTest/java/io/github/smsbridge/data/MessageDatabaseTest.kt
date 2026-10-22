@@ -50,4 +50,22 @@ class MessageDatabaseTest {
         assertEquals(DeliveryState.FAILED, dao.get("id")!!.status)
         assertNull(dao.next(1000))
     }
+    @Test fun modeSwitchArchivesOldQueuePreservesBodiesAndCannotBeResurrected() = runBlocking {
+        dao.insert(record("pending").copy(payload = "old outgoing text", destinationHash = "old-target"))
+        dao.insert(record("sending").copy(payload = "old in-flight text", destinationHash = "old-target"))
+        dao.insert(record("sent").copy(status = DeliveryState.SENT))
+        dao.claim("sending", 100)
+        assertEquals(2, dao.archiveQueueForModeSwitch())
+        dao.finish("sending", DeliveryState.PENDING, "late callback", 0, 200)
+        dao.recover(1_000)
+        for (id in listOf("pending", "sending")) {
+            val row = dao.get(id)!!
+            assertEquals(DeliveryState.ARCHIVED, row.status)
+            assertEquals("hello", row.body)
+            assertEquals("", row.payload); assertEquals("", row.destinationHash)
+        }
+        assertEquals(DeliveryState.SENT, dao.get("sent")!!.status)
+        assertNull(dao.next(1_000))
+    }
+
 }
