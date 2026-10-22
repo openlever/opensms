@@ -21,53 +21,22 @@ import io.github.smsbridge.access.*
 fun FeishuAccessScreen(model: BridgeViewModel) {
     val config by model.settings.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
-    val state by model.bridgeState.collectAsStateWithLifecycle()
-    var draft by remember(config.botAppSecret, config.bridgeAppId, config.bridgeTenant) { mutableStateOf(config) }
-    var secretVisible by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<FeishuUserGrant?>(null) }
     var creating by remember { mutableStateOf(false) }
     var pickingContact by remember { mutableStateOf(false) }
     var selectedContact by remember { mutableStateOf<DirectoryMember?>(null) }
     var contactOrigin by remember { mutableStateOf<DirectoryIdentity?>(null) }
     var removing by remember { mutableStateOf<FeishuUserGrant?>(null) }
-    var disableConfirm by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Text("飞书用户权限", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("使用真实 open_id 分配角色，短信查询结果仅通过机器人私聊返回。", style = MaterialTheme.typography.bodyMedium)
         AccessCard("访问控制") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("权限模式", fontWeight = FontWeight.SemiBold)
-                    Text("开启后暂停旧 Webhook 的整群短信正文转发", style = MaterialTheme.typography.bodySmall)
-                }
-                Switch(config.accessControlEnabled, enabled = !busy, onCheckedChange = {
-                    if (it) model.setAccessMode(true) else disableConfirm = true
-                })
-            }
+            Text("当前连接：${config.connectionMode.label}。在「机器人」页切换连接方式。群 Webhook 为单向汇报，群消息不按这里的角色限制。", style = MaterialTheme.typography.bodySmall)
             Text("管理员：可查看全部历史、分页搜索、删除本地副本、控制监听。\n普通用户：仅最近15分钟最新5条。\n限定用户：仅正则命中的最近15分钟最新5条。\n所有已授权用户：连通性测试及本人可见范围内重试。",
                 style = MaterialTheme.typography.bodySmall)
         }
-        AccessCard("手机直连 · 无需服务器") {
-            Text("在飞书开放平台创建企业自建应用，开启机器人；选择长连接接收事件并发布应用。应用密钥由本机加密保存。", style = MaterialTheme.typography.bodySmall)
-            AccessField("应用 App ID", draft.bridgeAppId) { draft = draft.copy(bridgeAppId = it.trim()) }
-            OutlinedTextField(draft.botAppSecret, { draft = draft.copy(botAppSecret = it.trim()) }, label = { Text("应用 App Secret") },
-                visualTransformation = if (secretVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                singleLine = true, modifier = Modifier.fillMaxWidth())
-            TextButton(onClick = { secretVisible = !secretVisible }) { Text(if (secretVisible) "隐藏密钥" else "显示密钥") }
-            AccessField("租户 tenant_key（首次可留空）", draft.bridgeTenant) { draft = draft.copy(bridgeTenant = it.trim()) }
-            Text("首次：保存凭据并开启直连 → 私聊机器人 /whoami → 填入返回的 tenant_key 并保存 → 添加 open_id 与角色 → 恢复连接。租户留空时只开放身份与帮助。更换应用或租户会清空旧授权。", style = MaterialTheme.typography.bodySmall)
-            Button(enabled = !busy, onClick = { model.saveBridge(draft) }, modifier = Modifier.fillMaxWidth()) { Text("保存应用配置") }
-            OutlinedButton(enabled = !busy, onClick = model::testBridge, modifier = Modifier.fillMaxWidth()) { Text("测试已保存凭据") }
-            Text(state, style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(enabled = !busy && config.accessControlEnabled, onClick = { model.setBridgeEnabled(true) }) {
-                    Text(if (config.bridgeEnabled) "恢复连接" else "开启飞书直连")
-                }
-                TextButton(enabled = !busy && config.bridgeEnabled, onClick = { model.setBridgeEnabled(false) }) { Text("停止") }
-            }
-            Text("最小应用身份权限：im:message.p2p_msg:readonly、im:message:send_as_bot。订阅事件：im.message.receive_v1。", style = MaterialTheme.typography.bodySmall)
-        }
+        AppConnectionPanel(model)
         AccessCard("已授权用户 · ${config.users.size}") {
             Button(enabled = !busy && config.accessControlEnabled, onClick = { pickingContact = true }) { Text("从组织通讯录选择用户") }
             OutlinedButton(enabled = !busy, onClick = { creating = true }) { Text("手动添加 open_id") }
@@ -109,10 +78,36 @@ fun FeishuAccessScreen(model: BridgeViewModel) {
         text = { Text("${user.name.ifBlank { user.openId }} 将无法继续查询或重试短信。已经发送的飞书消息仍保留。") },
         confirmButton = { TextButton(onClick = { model.removeGrant(user.openId); removing = null }) { Text("撤销") } },
         dismissButton = { TextButton(onClick = { removing = null }) { Text("取消") } }) }
-    if (disableConfirm) AlertDialog(onDismissRequest = { disableConfirm = false }, title = { Text("关闭飞书权限模式？") },
-        text = { Text("将停止按用户授权的服务。旧版群 Webhook 正文转发会按已保存规则恢复，群成员可能看到全部转发内容。") },
-        confirmButton = { TextButton(onClick = { disableConfirm = false; model.setAccessMode(false) }) { Text("确认关闭") } },
-        dismissButton = { TextButton(onClick = { disableConfirm = false }) { Text("取消") } })
+
+}
+
+@Composable
+internal fun AppConnectionPanel(model: BridgeViewModel) {
+    val config by model.settings.collectAsStateWithLifecycle()
+    val busy by model.busy.collectAsStateWithLifecycle()
+    val state by model.bridgeState.collectAsStateWithLifecycle()
+    var draft by remember(config.botAppSecret, config.bridgeAppId, config.bridgeTenant) { mutableStateOf(config) }
+    var secretVisible by remember { mutableStateOf(false) }
+    AccessCard("手机直连 · 无需服务器") {
+        Text("在飞书开放平台创建企业自建应用，开启机器人；选择长连接接收事件并发布应用。应用密钥由本机加密保存。", style = MaterialTheme.typography.bodySmall)
+        AccessField("应用 App ID", draft.bridgeAppId) { draft = draft.copy(bridgeAppId = it.trim()) }
+        OutlinedTextField(draft.botAppSecret, { draft = draft.copy(botAppSecret = it.trim()) }, label = { Text("应用 App Secret") },
+            visualTransformation = if (secretVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            singleLine = true, modifier = Modifier.fillMaxWidth())
+        TextButton(onClick = { secretVisible = !secretVisible }) { Text(if (secretVisible) "隐藏密钥" else "显示密钥") }
+        AccessField("租户 tenant_key（首次可留空）", draft.bridgeTenant) { draft = draft.copy(bridgeTenant = it.trim()) }
+        Text("首次：保存凭据并开启直连 → 私聊机器人 /whoami → 填入返回的 tenant_key 并保存 → 添加 open_id 与角色 → 恢复连接。租户留空时只开放身份与帮助。更换应用或租户会清空旧授权。", style = MaterialTheme.typography.bodySmall)
+        Button(enabled = !busy, onClick = { model.saveBridge(draft) }, modifier = Modifier.fillMaxWidth()) { Text("保存应用配置") }
+        OutlinedButton(enabled = !busy, onClick = model::testBridge, modifier = Modifier.fillMaxWidth()) { Text("测试已保存凭据") }
+        Text(state, style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(enabled = !busy && config.accessControlEnabled, onClick = { model.setBridgeEnabled(true) }) {
+                Text(if (config.bridgeEnabled) "恢复连接" else "开启飞书直连")
+            }
+            TextButton(enabled = !busy && config.bridgeEnabled, onClick = { model.setBridgeEnabled(false) }) { Text("停止") }
+        }
+        Text("最小应用身份权限：im:message.p2p_msg:readonly、im:message:send_as_bot。订阅事件：im.message.receive_v1。", style = MaterialTheme.typography.bodySmall)
+    }
 }
 
 @Composable

@@ -7,6 +7,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.smsbridge.SmsBridgeApp
 import io.github.smsbridge.core.RelayRules
+import io.github.smsbridge.core.ConnectionMode
+import io.github.smsbridge.core.ConnectionPolicy
+import kotlinx.coroutines.sync.withLock
 import io.github.smsbridge.data.*
 import io.github.smsbridge.sms.MonitorService
 import io.github.smsbridge.work.DeliveryScheduler
@@ -133,10 +136,23 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
         events.send("已撤销该用户授权")
     }
 
-    fun setAccessMode(enabled: Boolean) = action {
-        withContext(Dispatchers.IO) { app.settings.update { it.copy(accessControlEnabled = enabled, bridgeEnabled = if (enabled) it.bridgeEnabled else false) } }
-        if (!enabled) app.stopService(Intent(app, BotAccessService::class.java))
-        events.send(if (enabled) "权限模式已开启，旧群正文转发已暂停" else "权限模式已关闭，原群转发按已保存规则恢复")
+    fun setConnectionMode(mode: ConnectionMode) = action {
+        var changed = false
+        withContext(Dispatchers.IO) {
+            app.deliveryLock.withLock {
+                app.routingLock.withLock {
+                    val current = app.settings.current
+                    require(!current.storageError) { "请先恢复有效配置，再切换连接方式" }
+                    if (current.connectionMode != mode) {
+                        app.database.messages().archiveQueueForModeSwitch()
+                        app.settings.update { ConnectionPolicy.switch(it, mode) }
+                        changed = true
+                    }
+                }
+            }
+        }
+        if (changed) app.stopService(Intent(app, BotAccessService::class.java))
+        events.send(if (changed) "已切换为${mode.label}；旧队列已归档，连接与自动汇报保持暂停" else "当前已使用${mode.label}")
     }
 
     fun setBridgeEnabled(enabled: Boolean) = action {

@@ -1,5 +1,6 @@
 package io.github.smsbridge.data
 
+import io.github.smsbridge.core.ConnectionMode
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -33,7 +34,10 @@ data class RelaySettings(
     val bridgeAppId: String = "",
     val bridgeTenant: String = "",
     val users: List<FeishuUserGrant> = emptyList(),
-)
+) {
+    // Keep the existing encrypted flag as the single source of truth for upgrade compatibility.
+    val connectionMode: ConnectionMode get() = if (accessControlEnabled) ConnectionMode.APP_LONG_CONNECTION else ConnectionMode.GROUP_WEBHOOK
+}
 
 class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("relay_settings", Context.MODE_PRIVATE)

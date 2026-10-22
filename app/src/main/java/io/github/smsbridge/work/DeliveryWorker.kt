@@ -5,6 +5,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import io.github.smsbridge.SmsBridgeApp
 import io.github.smsbridge.core.RelayRules
+import io.github.smsbridge.core.ConnectionPolicy
+import kotlinx.coroutines.sync.withLock
 import io.github.smsbridge.data.DeliveryState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -21,24 +23,28 @@ class DeliveryWorker(context: Context, params: WorkerParameters) : CoroutineWork
             var processed = 0
             while (processed < 30 && System.currentTimeMillis() < deadline) {
                 currentCoroutineContext().ensureActive()
-                val config = app.settings.current
-                if (config.accessControlEnabled || !config.monitoring || !config.autoForward || config.storageError || !RelayRules.validWebhook(config.webhook))
-                    return Result.success()
-                val record = dao.next(System.currentTimeMillis()) ?: break
-                if (dao.claim(record.id, System.currentTimeMillis()) != 1) continue
-                processed++
-                val result = if (record.destinationHash != RelayRules.hash(config.webhook)) {
-                    io.github.smsbridge.network.SendResult(false, description = "目标机器人已变更，请确认后手动重试")
-                } else { app.feishu.send(config, record.payload) }
-                currentCoroutineContext().ensureActive()
-                val attempts = record.attempts + 1
-                val state = when {
-                    result.success -> DeliveryState.SENT
-                    result.retryable && attempts < 8 -> DeliveryState.PENDING
-                    else -> DeliveryState.FAILED
+                var exhausted = false
+                app.deliveryLock.withLock {
+                    val config = app.settings.current
+                    if (!ConnectionPolicy.canForward(config))
+                        return Result.success()
+                    val record = dao.next(System.currentTimeMillis()) ?: run { exhausted = true; return@withLock }
+                    if (dao.claim(record.id, System.currentTimeMillis()) != 1) return@withLock
+                    processed++
+                    val result = if (record.destinationHash != RelayRules.hash(config.webhook)) {
+                        io.github.smsbridge.network.SendResult(false, description = "目标机器人已变更，请确认后手动重试")
+                    } else { app.feishu.send(config, record.payload) }
+                    currentCoroutineContext().ensureActive()
+                    val attempts = record.attempts + 1
+                    val state = when {
+                        result.success -> DeliveryState.SENT
+                        result.retryable && attempts < 8 -> DeliveryState.PENDING
+                        else -> DeliveryState.FAILED
+                    }
+                    val next = if (state == DeliveryState.PENDING) System.currentTimeMillis() + RelayRules.backoffMillis(attempts) else 0
+                    dao.finish(record.id, state, result.description, next, System.currentTimeMillis())
                 }
-                val next = if (state == DeliveryState.PENDING) System.currentTimeMillis() + RelayRules.backoffMillis(attempts) else 0
-                dao.finish(record.id, state, result.description, next, System.currentTimeMillis())
+                if (exhausted) break
             }
             dao.nextTime()?.let { DeliveryScheduler.enqueue(applicationContext, it - System.currentTimeMillis()) }
             return Result.success()

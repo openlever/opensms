@@ -63,6 +63,9 @@ interface MessageDao {
     @Query("DELETE FROM messages WHERE id = :id AND status != 'sending'")
     suspend fun delete(id: String)
 
+    @Query("UPDATE messages SET status = 'archived', payload = '', destinationHash = '', nextAttemptAt = 0, lastError = '连接方式已切换，旧队列已归档；可明确重试。已发出的请求可能已送达。' WHERE status IN ('pending','sending')")
+    suspend fun archiveQueueForModeSwitch(): Int
+
     @Query("SELECT * FROM messages WHERE receivedAt >= :since AND receivedAt <= :now ORDER BY receivedAt DESC, id ASC")
     suspend fun recent(since: Long, now: Long): List<SmsRecord>
     @Query("SELECT * FROM messages WHERE (:query = '' OR instr(lower(sender), lower(:query)) > 0 OR instr(lower(body), lower(:query)) > 0) ORDER BY receivedAt DESC, id ASC LIMIT :limit OFFSET :offset")

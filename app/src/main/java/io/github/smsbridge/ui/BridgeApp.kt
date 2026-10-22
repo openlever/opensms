@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.smsbridge.BuildConfig
 import io.github.smsbridge.core.RelayRules
+import io.github.smsbridge.core.ConnectionPolicy
 import io.github.smsbridge.data.*
 import java.time.Instant
 import java.time.ZoneId
@@ -83,7 +84,7 @@ fun BridgeApp(
                 0 -> Overview(config, stats, smsGranted, busy, toggle, { selected = 2 }, { selected = 1 }, onAppSettings)
                 1 -> Messages(messages, stats.total, query, filter, { model.query.value = it }, { model.filter.value = it },
                     { selectedId = it.id; model.markRead(it.id) }, { importConfirm = true })
-                2 -> BotSettings(config, busy, model::save, model::testConnection)
+                2 -> ConnectionsScreen(model) { selected = 4 }
                 3 -> Preferences(config, busy, smsGranted, notificationsGranted, toggle, model::save,
                     onAppSettings, onBatterySettings, { importConfirm = true }, model::resumeQueue)
                 4 -> FeishuAccessScreen(model)
@@ -94,7 +95,7 @@ fun BridgeApp(
         onDismissRequest = { consent = false }, icon = { Icon(Icons.Outlined.PrivacyTip, null) },
         title = { Text("开启短信监听") },
         text = { Text(if (config.accessControlEnabled)
-            "新短信将保存在本机。飞书权限模式下，已授权用户可通过机器人私聊在各自角色范围内查询；不会通过旧 Webhook 向整群发送正文。"
+            "新短信将保存在本机。飞书权限模式下，已授权用户可通过机器人私聊在各自角色范围内查询；不会通过群 Webhook 向整群发送正文。"
             else if (config.autoForward && RelayRules.validWebhook(config.webhook))
             "新收到的短信会保存在本机，并按已保存规则转发到机器人所在群。群内成员可看到转发内容；当前${if (config.redactCodes) "已开启" else "未开启"}数字脱敏。你可以随时停止。"
             else "新收到的短信将保存在本应用的本地归档中。保存有效机器人地址并开启自动转发后，新短信将按规则发送到该群。") },
@@ -133,7 +134,7 @@ private fun Overview(config: RelaySettings, stats: MessageStats, granted: Boolea
     toggle: (Boolean) -> Unit, bot: () -> Unit, inbox: () -> Unit, settings: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        PageTitle("让消息，及时抵达", "从手机收件箱，到你的飞书工作群。")
+        PageTitle("让消息，及时抵达", "${config.connectionMode.label} · 按选择的方式连接飞书。")
         ElevatedCard(shape = RoundedCornerShape(28.dp), colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer)) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -161,9 +162,9 @@ private fun Overview(config: RelaySettings, stats: MessageStats, granted: Boolea
             Metric("待处理", stats.pending + stats.failed, Modifier.weight(1f))
         }
         SectionCard("连接检查", Icons.Outlined.FactCheck) {
-            if (config.accessControlEnabled) Text("飞书用户授权与应用机器人连接请在「权限」页配置。旧群 Webhook 正文转发已暂停。", style = MaterialTheme.typography.bodySmall)
+            if (config.accessControlEnabled) Text("在「机器人」页管理长连接，「权限」页管理用户。当前不会向群 Webhook 发送短信正文。", style = MaterialTheme.typography.bodySmall)
             StatusLine("接收短信权限", if (granted) "已授权" else "待授权", granted)
-            StatusLine("飞书机器人", if (RelayRules.validWebhook(config.webhook)) "已配置" else "待配置", RelayRules.validWebhook(config.webhook))
+            StatusLine(config.connectionMode.label, if (ConnectionPolicy.configured(config)) "已配置" else "待配置", ConnectionPolicy.configured(config))
             StatusLine("数字脱敏", if (config.redactCodes) "已开启" else "已关闭", config.redactCodes)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = bot) { Text("配置机器人") }
@@ -227,35 +228,30 @@ private fun Messages(records: List<SmsRecord>, total: Int, query: String, filter
 }
 
 @Composable
-private fun BotSettings(config: RelaySettings, busy: Boolean, save: (RelaySettings) -> Unit, test: () -> Unit) {
+internal fun WebhookConnectionContent(config: RelaySettings, busy: Boolean, save: (RelaySettings) -> Unit, test: () -> Unit) {
     var draft by remember(config.copy(monitoring = false)) { mutableStateOf(config) }
     var visible by remember { mutableStateOf(false) }
     val valid = draft.webhook.isBlank() || RelayRules.validWebhook(draft.webhook)
     val dirty = draft.copy(monitoring = false) != config.copy(monitoring = false)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        PageTitle("连接飞书机器人", "把每条重要消息，送到指定群组。")
-        if (config.accessControlEnabled) Notice("这是旧版群 Webhook 设置。权限模式下不会向整群发送短信正文；请在「权限」页配置应用机器人。此处连接测试仍只发送不含短信的测试文本。")
-        Notice("在目标群中添加「自定义机器人」，复制 Webhook 并粘贴到下方。每个地址对应该机器人所在的一个群。")
-        SectionCard("机器人连接", Icons.Outlined.SmartToy) {
-            OutlinedTextField(draft.webhook, { draft = draft.copy(webhook = it.trim()) }, label = { Text("Webhook 地址") },
-                modifier = Modifier.fillMaxWidth(), singleLine = true, isError = !valid,
-                visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-                supportingText = { Text(if (valid) "仅支持飞书 / Lark 官方 HTTPS 地址" else "地址格式不正确") })
-            OutlinedTextField(draft.secret, { draft = draft.copy(secret = it.trim()) }, label = { Text("签名密钥（可选）") },
-                modifier = Modifier.fillMaxWidth(), singleLine = true,
-                visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation())
-            TextButton(onClick = { visible = !visible }) { Text(if (visible) "隐藏连接信息" else "显示连接信息") }
-            Field("消息前缀 / 安全关键词", draft.prefix) { draft = draft.copy(prefix = it.take(100)) }
-            Field("设备名称", draft.deviceLabel) { draft = draft.copy(deviceLabel = it.take(100)) }
-            Text("机器人设置了安全关键词时，请在消息前缀中填写同一关键词。启用签名时，请同时填入密钥。", style = MaterialTheme.typography.bodySmall)
-            Button(enabled = !busy && valid, onClick = { save(draft) }, modifier = Modifier.fillMaxWidth()) { Text("保存机器人配置") }
-            OutlinedButton(enabled = !busy && !dirty && RelayRules.validWebhook(config.webhook), onClick = test,
-                modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Send, null); Spacer(Modifier.width(8.dp)); Text("发送连接测试消息") }
-            if (dirty) Text("保存后即可测试连接。", style = MaterialTheme.typography.labelMedium)
-        }
-        Notice("连接信息使用本机 Keystore 加密保存。更换机器人后，旧目标的待发送记录会转为失败，需逐条确认重试。")
+    Notice("在目标群中添加「自定义机器人」，复制 Webhook 并粘贴到下方。每个地址对应该机器人所在的一个群。")
+    SectionCard("机器人连接", Icons.Outlined.SmartToy) {
+        OutlinedTextField(draft.webhook, { draft = draft.copy(webhook = it.trim()) }, label = { Text("Webhook 地址") },
+            modifier = Modifier.fillMaxWidth(), singleLine = true, isError = !valid,
+            visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+            supportingText = { Text(if (valid) "仅支持飞书 / Lark 官方 HTTPS 地址" else "地址格式不正确") })
+        OutlinedTextField(draft.secret, { draft = draft.copy(secret = it.trim()) }, label = { Text("签名密钥（可选）") },
+            modifier = Modifier.fillMaxWidth(), singleLine = true,
+            visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation())
+        TextButton(onClick = { visible = !visible }) { Text(if (visible) "隐藏连接信息" else "显示连接信息") }
+        Field("消息前缀 / 安全关键词", draft.prefix) { draft = draft.copy(prefix = it.take(100)) }
+        Field("设备名称", draft.deviceLabel) { draft = draft.copy(deviceLabel = it.take(100)) }
+        Text("机器人设置了安全关键词时，请在消息前缀中填写同一关键词。启用签名时，请同时填入密钥。", style = MaterialTheme.typography.bodySmall)
+        Button(enabled = !busy && valid, onClick = { save(draft) }, modifier = Modifier.fillMaxWidth()) { Text("保存机器人配置") }
+        OutlinedButton(enabled = !busy && !dirty && RelayRules.validWebhook(config.webhook), onClick = test,
+            modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Send, null); Spacer(Modifier.width(8.dp)); Text("发送连接测试消息") }
+        if (dirty) Text("保存后即可测试连接。", style = MaterialTheme.typography.labelMedium)
     }
+    Notice("连接信息使用本机 Keystore 加密保存。更换机器人后，旧目标的待发送记录会转为失败，需逐条确认重试。")
 }
 
 @Composable
@@ -268,7 +264,7 @@ private fun Preferences(config: RelaySettings, busy: Boolean, granted: Boolean, 
         PageTitle("按你的方式工作", "规则、权限与后台运行状态。")
         SectionCard("监听与转发", Icons.Outlined.Tune) {
             ToggleRow("短信监听", "保存新收到的短信，开启时会请求授权", config.monitoring, !busy, toggle)
-            ToggleRow("旧群自动转发", "仅在关闭飞书权限模式后生效", draft.autoForward, !busy) { draft = draft.copy(autoForward = it) }
+            ToggleRow("群 Webhook 自动汇报", "仅群 Webhook 方式生效；切换后需手动开启", draft.autoForward, !busy) { draft = draft.copy(autoForward = it) }
             ToggleRow("隐藏 4–8 位数字", "发送前替换独立数字串；可能包含金额等非验证码", draft.redactCodes, !busy) { draft = draft.copy(redactCodes = it) }
             Field("发送者包含（可选）", draft.senderRule) { draft = draft.copy(senderRule = it.take(200)) }
             Field("正文包含（可选）", draft.bodyRule) { draft = draft.copy(bodyRule = it.take(200)) }
