@@ -49,9 +49,9 @@ data class OutgoingSms(
     val expiresAt: Long,
     val subscriptionId: Int,
     val partCount: Int,
-    val state: String = "awaiting",
+    val state: String = "submitting",
     val sentParts: String = "",
-    val result: String = "等待本人确认",
+    val result: String = "正在提交系统；不会自动重发",
 )
 
 @Dao
@@ -59,13 +59,10 @@ interface OutgoingSmsDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insert(value: OutgoingSms): Long
     @Query("SELECT * FROM sms_outbox WHERE token=:token") suspend fun get(token: String): OutgoingSms?
     @Query("SELECT * FROM sms_outbox WHERE commandId=:id") suspend fun byCommand(id: String): OutgoingSms?
-    @Query("UPDATE sms_outbox SET state='submitting',body='',result='正在提交系统；禁止自动重发' WHERE token=:token AND state='awaiting' AND expiresAt>=:now")
-    suspend fun claim(token: String, now: Long): Int
     @Query("UPDATE sms_outbox SET state=:state,body='',result=:result WHERE token=:token AND state IN ('submitting','submitted','uncertain')")
     suspend fun submitted(token: String, state: String, result: String)
-    @Query("UPDATE sms_outbox SET state='cancelled',body='',result='本人已取消' WHERE token=:token AND state='awaiting'") suspend fun cancel(token: String): Int
     @Update suspend fun update(value: OutgoingSms)
-    @Query("UPDATE sms_outbox SET state='expired',body='',result='确认已过期' WHERE state='awaiting' AND expiresAt<:now") suspend fun expire(now: Long)
+    @Query("UPDATE sms_outbox SET state='expired',body='',result='旧版未发送任务已过期' WHERE state='awaiting' AND expiresAt<:now") suspend fun expire(now: Long)
     @Query("UPDATE sms_outbox SET state='uncertain',body='',result='长时间未收到系统回执，请核对手机与运营商记录；不会自动重发' WHERE state IN ('submitting','submitted') AND createdAt<:cutoff") suspend fun expireSubmitted(cutoff: Long)
     @Query("DELETE FROM sms_outbox WHERE createdAt<:cutoff") suspend fun prune(cutoff: Long)
 }

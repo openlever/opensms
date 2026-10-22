@@ -107,13 +107,19 @@ interface CommandDao {
     @Query("DELETE FROM command_receipts WHERE createdAt < :cutoff") suspend fun prune(cutoff: Long)
 }
 
-@Database(entities = [SmsRecord::class, CommandReceipt::class, BotNotice::class, OutgoingSms::class], version = 4, exportSchema = true)
+@Database(entities = [SmsRecord::class, CommandReceipt::class, BotNotice::class, OutgoingSms::class], version = 5, exportSchema = true)
 abstract class MessageDatabase : RoomDatabase() {
     abstract fun messages(): MessageDao
     abstract fun commands(): CommandDao
     abstract fun notices(): BotNoticeDao
     abstract fun outgoing(): OutgoingSmsDao
     companion object {
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("UPDATE command_receipts SET state='discarded',argument='',outcome='' WHERE kind IN ('send','confirm','cancel') AND state IN ('received','executing','executed')")
+                db.execSQL("UPDATE sms_outbox SET state='expired',body='',result='旧版未发送任务已结束；如需发送请重新输入/send' WHERE state='awaiting'")
+            }
+        }
         val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS bot_notices (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL, relatedId TEXT NOT NULL, actorId TEXT NOT NULL, appId TEXT NOT NULL, tenant TEXT NOT NULL, epoch INTEGER NOT NULL, createdAt INTEGER NOT NULL, state TEXT NOT NULL, attempts INTEGER NOT NULL, nextAttemptAt INTEGER NOT NULL)")

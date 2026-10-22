@@ -39,7 +39,7 @@ class BridgeSession(private val app: SmsBridgeApp) {
         if (command.kind == "send" && prior?.outcome?.isNotBlank() == true) prior.outcome
         else {
             val result = app.outgoing.execute(command)
-            // Failed drafts keep only a generic error so reply retries need no SMS body.
+            // Rejected requests keep only a generic error so reply retries need no SMS body.
             if (command.kind == "send" && app.database.outgoing().byCommand(command.id) == null)
                 app.database.commands().update(command.id, "executed", result)
             result

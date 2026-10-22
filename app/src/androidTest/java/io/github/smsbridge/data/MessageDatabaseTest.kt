@@ -77,11 +77,11 @@ class MessageDatabaseTest {
         repeat(8) { notices.attempted("stable", 0) }
         assertTrue(notices.due(1000).isEmpty())
     }
-    @Test fun outgoingSmsCanOnlyBeClaimedOnceAndLateSubmitCannotOverwriteSuccess() = runBlocking {
+    @Test fun outgoingCommandInsertIsUniqueAndLateSubmitCannotOverwriteSuccess() = runBlocking {
         val outbox = db.outgoing()
-        val row = OutgoingSms("token", "command", "actor", "app", "tenant", 0, "13800000000", "body", 100, 200, 1, 1)
-        outbox.insert(row)
-        assertEquals(1, outbox.claim("token", 150)); assertEquals(0, outbox.claim("token", 150))
+        val row = OutgoingSms("token", "command", "actor", "app", "tenant", 0, "13800000000", "", 100, 200, 1, 1)
+        assertTrue(outbox.insert(row) != -1L)
+        assertEquals(-1L, outbox.insert(row.copy(token = "another")))
         assertEquals("", outbox.get("token")!!.body)
         outbox.update(outbox.get("token")!!.copy(state = "sent", result = "system accepted"))
         outbox.submitted("token", "submitted", "late callback")

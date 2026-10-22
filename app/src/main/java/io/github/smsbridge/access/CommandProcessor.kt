@@ -33,7 +33,7 @@ class CommandProcessor(
         val now = clock()
         if (command.createdAt !in (now - 5 * 60_000)..(now + 30_000)) return "请求已过期，请重新发送命令。"
         val admin = grant.role == FeishuRole.ADMIN
-        if (command.kind in setOf("history", "delete", "monitor", "send", "confirm", "cancel", "sendstatus") && !admin) return "权限不足：此功能仅限管理员。"
+        if (command.kind in setOf("history", "delete", "monitor", "send", "sendstatus") && !admin) return "权限不足：此功能仅限管理员。"
         val visible = lazySuspend { AccessPolicy.visible(grant, data.recent(now - AccessPolicy.WINDOW_MILLIS, now), now) }
         return when (command.kind) {
             "test" -> "连接测试成功：飞书 → 安卓设备直连 → 飞书。\n当前角色：${grant.role.label}"
@@ -63,7 +63,7 @@ class CommandProcessor(
                 val page = parts.getOrElse(1) { "1" }.toIntOrNull() ?: return "内容页码无效。"
                 renderDetail(matches.single(), page, current)
             }
-            "send", "confirm", "cancel", "sendstatus" -> outgoing(command)
+            "send", "sendstatus" -> outgoing(command)
             "delete", "monitor" -> mutate(command)
             else -> "未知命令。支持 /sms、/detail、/retry、/test、/status；管理员另可 /history、/delete、/monitor。"
         }

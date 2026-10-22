@@ -156,7 +156,7 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
             require(ContextCompat.checkSelfPermission(app, android.Manifest.permission.SEND_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED) { "未获得发送短信权限，功能保持关闭" }
         }
         withContext(Dispatchers.IO) { app.settings.update { it.copy(remoteSmsEnabled = enabled) } }
-        events.send(if (enabled) "已允许管理员创建并确认手机短信发送" else "管理员发短信已关闭")
+        events.send(if (enabled) "已允许管理员通过/send直接发送手机短信" else "管理员发短信已关闭")
     }
 
     fun setConnectionMode(mode: ConnectionMode) = action {

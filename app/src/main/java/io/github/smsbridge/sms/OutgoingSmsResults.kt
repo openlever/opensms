@@ -4,7 +4,7 @@ import io.github.smsbridge.data.OutgoingSms
 
 object OutgoingSmsResults {
     fun label(state: String) = when (state) {
-        "awaiting" -> "等待确认"; "submitting" -> "正在提交"; "submitted" -> "已提交，等待系统回执"
+        "awaiting" -> "旧版未发送任务"; "submitting" -> "正在提交"; "submitted" -> "已提交，等待系统回执"
         "sent" -> "系统报告已发送"; "failed" -> "发送失败"; "uncertain" -> "结果待核对"
         "cancelled" -> "已取消"; "expired" -> "已过期"; else -> "待核对"
     }

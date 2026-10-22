@@ -23,7 +23,7 @@ class CommandProcessorTest {
     }
 
     @Test fun phoneSmsCommandsAreAlwaysAdminOnly() = runTest {
-        for (kind in listOf("send", "confirm", "cancel", "sendstatus")) {
+        for (kind in listOf("send", "sendstatus")) {
             assertTrue(execute(normal.openId, kind).contains("权限不足"))
             assertTrue(execute(restricted.openId, kind).contains("权限不足"))
         }

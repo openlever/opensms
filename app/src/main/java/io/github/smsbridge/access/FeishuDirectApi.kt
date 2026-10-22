@@ -54,7 +54,7 @@ internal class FeishuDirectApi(
         path.forEach { url.addPathSegment(it) }
         params.forEach { (name, value) -> url.addQueryParameter(name, value) }
         val request = Request.Builder().url(url.build()).header("Authorization", "Bearer ${prepare(config)}")
-            .header("User-Agent", "SmsBridge-Android/1.5.0").build()
+            .header("User-Agent", "SmsBridge-Android/1.5.1").build()
         return try { exchange(request, 1_048_576).getJSONObject("data") }
         catch (error: Exception) { invalidateToken(); throw error }
     }
@@ -74,7 +74,7 @@ internal class FeishuDirectApi(
     }
     private fun post(url: String, json: JSONObject, token: String? = null): JSONObject {
         val request = Request.Builder().url(url).post(json.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-            .header("User-Agent", "SmsBridge-Android/1.5.0").apply { token?.let { header("Authorization", "Bearer $it") } }.build()
+            .header("User-Agent", "SmsBridge-Android/1.5.1").apply { token?.let { header("Authorization", "Bearer $it") } }.build()
         return exchange(request)
     }
     private fun exchange(request: Request, maxBytes: Long = 65_536): JSONObject {

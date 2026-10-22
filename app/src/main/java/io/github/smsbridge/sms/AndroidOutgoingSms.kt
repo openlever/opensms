@@ -22,10 +22,8 @@ class AndroidOutgoingSms(private val app: SmsBridgeApp) {
         private val dao get() = app.database.outgoing()
         override suspend fun byCommand(id: String) = dao.byCommand(id)
         override suspend fun get(token: String) = dao.get(token)
-        override suspend fun insert(value: OutgoingSms) { dao.insert(value) }
-        override suspend fun claim(token: String, now: Long) = dao.claim(token, now) == 1
+        override suspend fun insert(value: OutgoingSms) = dao.insert(value) != -1L
         override suspend fun submitted(token: String, state: String, result: String) = dao.submitted(token, state, result)
-        override suspend fun cancel(token: String) = dao.cancel(token) == 1
     }
     private val phone = object : PhoneSms {
         override fun prepare(recipient: String, body: String): SmsPreparation {
@@ -46,6 +44,7 @@ class AndroidOutgoingSms(private val app: SmsBridgeApp) {
                     .setData("smsbridge://sent/${value.token}/$index".toUri()).putExtra("token", value.token).putExtra("part", index)
                 sent += PendingIntent.getBroadcast(app, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             }
+            check(SubscriptionManager.getDefaultSmsSubscriptionId() == value.subscriptionId) { "默认SIM已变化，未提交" }
             check(stillAllowed()) { "权限已变化，取消提交" }
             if (parts.size == 1) manager.sendTextMessage(value.recipient, null, parts.single(), sent.single(), null)
             else manager.sendMultipartTextMessage(value.recipient, null, parts, sent, null)
