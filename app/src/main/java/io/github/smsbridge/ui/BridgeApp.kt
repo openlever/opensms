@@ -1,8 +1,6 @@
 package io.github.smsbridge.ui
 
 import android.os.Build
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,8 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -228,33 +224,6 @@ private fun Messages(records: List<SmsRecord>, total: Int, query: String, filter
 }
 
 @Composable
-internal fun WebhookConnectionContent(config: RelaySettings, busy: Boolean, save: (RelaySettings) -> Unit, test: () -> Unit) {
-    var draft by remember(config.copy(monitoring = false)) { mutableStateOf(config) }
-    var visible by remember { mutableStateOf(false) }
-    val valid = draft.webhook.isBlank() || RelayRules.validWebhook(draft.webhook)
-    val dirty = draft.copy(monitoring = false) != config.copy(monitoring = false)
-    Notice("在目标群中添加「自定义机器人」，复制 Webhook 并粘贴到下方。每个地址对应该机器人所在的一个群。")
-    SectionCard("机器人连接", Icons.Outlined.SmartToy) {
-        OutlinedTextField(draft.webhook, { draft = draft.copy(webhook = it.trim()) }, label = { Text("Webhook 地址") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true, isError = !valid,
-            visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-            supportingText = { Text(if (valid) "仅支持飞书 / Lark 官方 HTTPS 地址" else "地址格式不正确") })
-        OutlinedTextField(draft.secret, { draft = draft.copy(secret = it.trim()) }, label = { Text("签名密钥（可选）") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true,
-            visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation())
-        TextButton(onClick = { visible = !visible }) { Text(if (visible) "隐藏连接信息" else "显示连接信息") }
-        Field("消息前缀 / 安全关键词", draft.prefix) { draft = draft.copy(prefix = it.take(100)) }
-        Field("设备名称", draft.deviceLabel) { draft = draft.copy(deviceLabel = it.take(100)) }
-        Text("机器人设置了安全关键词时，请在消息前缀中填写同一关键词。启用签名时，请同时填入密钥。", style = MaterialTheme.typography.bodySmall)
-        Button(enabled = !busy && valid, onClick = { save(draft) }, modifier = Modifier.fillMaxWidth()) { Text("保存机器人配置") }
-        OutlinedButton(enabled = !busy && !dirty && RelayRules.validWebhook(config.webhook), onClick = test,
-            modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Send, null); Spacer(Modifier.width(8.dp)); Text("发送连接测试消息") }
-        if (dirty) Text("保存后即可测试连接。", style = MaterialTheme.typography.labelMedium)
-    }
-    Notice("连接信息使用本机 Keystore 加密保存。更换机器人后，旧目标的待发送记录会转为失败，需逐条确认重试。")
-}
-
-@Composable
 private fun Preferences(config: RelaySettings, busy: Boolean, granted: Boolean, notifications: Boolean,
     toggle: (Boolean) -> Unit, save: (RelaySettings) -> Unit, appSettings: () -> Unit, battery: () -> Unit,
     importHistory: () -> Unit, resume: () -> Unit) {
@@ -331,24 +300,6 @@ private fun MessageDetail(record: SmsRecord, busy: Boolean, allowGroupForward: B
 }
 
 @Composable
-private fun SectionCard(title: String, icon: ImageVector, content: @Composable ColumnScope.() -> Unit) {
-    Card(shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            }
-            content()
-        }
-    }
-}
-
-@Composable
-private fun Field(label: String, value: String, change: (String) -> Unit) {
-    OutlinedTextField(value, change, modifier = Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true)
-}
-
-@Composable
 private fun ToggleRow(title: String, subtitle: String, value: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -366,14 +317,6 @@ private fun StatusLine(label: String, status: String, good: Boolean) {
         Icon(if (good) Icons.Outlined.CheckCircle else Icons.Outlined.Info, null, Modifier.size(18.dp),
             tint = if (good) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
         Spacer(Modifier.width(6.dp)); Text(status, style = MaterialTheme.typography.labelMedium)
-    }
-}
-
-@Composable
-private fun Notice(text: String, error: Boolean = false) {
-    Surface(color = if (error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
-        shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-        Text(text, Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
     }
 }
 

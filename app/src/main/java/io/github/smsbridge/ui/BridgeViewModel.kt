@@ -6,17 +6,17 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.smsbridge.SmsBridgeApp
-import io.github.smsbridge.core.RelayRules
+import io.github.smsbridge.access.*
 import io.github.smsbridge.core.ConnectionMode
 import io.github.smsbridge.core.ConnectionPolicy
-import kotlinx.coroutines.sync.withLock
+import io.github.smsbridge.core.RelayRules
 import io.github.smsbridge.data.*
 import io.github.smsbridge.sms.MonitorService
 import io.github.smsbridge.work.DeliveryScheduler
-import io.github.smsbridge.access.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.withLock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BridgeViewModel(application: Application) : AndroidViewModel(application) {

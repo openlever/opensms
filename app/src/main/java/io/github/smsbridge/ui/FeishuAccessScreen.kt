@@ -3,16 +3,12 @@ package io.github.smsbridge.ui
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.smsbridge.access.*
@@ -78,36 +74,6 @@ fun FeishuAccessScreen(model: BridgeViewModel) {
         text = { Text("${user.name.ifBlank { user.openId }} 将无法继续查询或重试短信。已经发送的飞书消息仍保留。") },
         confirmButton = { TextButton(onClick = { model.removeGrant(user.openId); removing = null }) { Text("撤销") } },
         dismissButton = { TextButton(onClick = { removing = null }) { Text("取消") } }) }
-
-}
-
-@Composable
-internal fun AppConnectionPanel(model: BridgeViewModel) {
-    val config by model.settings.collectAsStateWithLifecycle()
-    val busy by model.busy.collectAsStateWithLifecycle()
-    val state by model.bridgeState.collectAsStateWithLifecycle()
-    var draft by remember(config.botAppSecret, config.bridgeAppId, config.bridgeTenant) { mutableStateOf(config) }
-    var secretVisible by remember { mutableStateOf(false) }
-    AccessCard("手机直连 · 无需服务器") {
-        Text("在飞书开放平台创建企业自建应用，开启机器人；选择长连接接收事件并发布应用。应用密钥由本机加密保存。", style = MaterialTheme.typography.bodySmall)
-        AccessField("应用 App ID", draft.bridgeAppId) { draft = draft.copy(bridgeAppId = it.trim()) }
-        OutlinedTextField(draft.botAppSecret, { draft = draft.copy(botAppSecret = it.trim()) }, label = { Text("应用 App Secret") },
-            visualTransformation = if (secretVisible) VisualTransformation.None else PasswordVisualTransformation(),
-            singleLine = true, modifier = Modifier.fillMaxWidth())
-        TextButton(onClick = { secretVisible = !secretVisible }) { Text(if (secretVisible) "隐藏密钥" else "显示密钥") }
-        AccessField("租户 tenant_key（首次可留空）", draft.bridgeTenant) { draft = draft.copy(bridgeTenant = it.trim()) }
-        Text("首次：保存凭据并开启直连 → 私聊机器人 /whoami → 填入返回的 tenant_key 并保存 → 添加 open_id 与角色 → 恢复连接。租户留空时只开放身份与帮助。更换应用或租户会清空旧授权。", style = MaterialTheme.typography.bodySmall)
-        Button(enabled = !busy, onClick = { model.saveBridge(draft) }, modifier = Modifier.fillMaxWidth()) { Text("保存应用配置") }
-        OutlinedButton(enabled = !busy, onClick = model::testBridge, modifier = Modifier.fillMaxWidth()) { Text("测试已保存凭据") }
-        Text(state, style = MaterialTheme.typography.bodySmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(enabled = !busy && config.accessControlEnabled, onClick = { model.setBridgeEnabled(true) }) {
-                Text(if (config.bridgeEnabled) "恢复连接" else "开启飞书直连")
-            }
-            TextButton(enabled = !busy && config.bridgeEnabled, onClick = { model.setBridgeEnabled(false) }) { Text("停止") }
-        }
-        Text("最小应用身份权限：im:message.p2p_msg:readonly、im:message:send_as_bot。订阅事件：im.message.receive_v1。", style = MaterialTheme.typography.bodySmall)
-    }
 }
 
 @Composable
@@ -118,13 +84,13 @@ private fun GrantDialog(initial: FeishuUserGrant, editing: Boolean, dismiss: () 
         Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(draft.openId, { draft = draft.copy(openId = it.trim()) }, label = { Text("飞书 open_id") },
                 singleLine = true, enabled = !editing, modifier = Modifier.fillMaxWidth())
-            AccessField("备注名称", draft.name) { draft = draft.copy(name = it.take(80)) }
+            Field("备注名称", draft.name) { draft = draft.copy(name = it.take(80)) }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FeishuRole.entries.forEach { role -> FilterChip(draft.role == role, { draft = draft.copy(role = role) }, label = { Text(role.label) }) }
             }
             if (draft.role == FeishuRole.RESTRICTED) {
-                AccessField("标题正则（可选）", draft.titlePattern) { draft = draft.copy(titlePattern = it.take(500)) }
-                AccessField("正文正则（可选）", draft.bodyPattern) { draft = draft.copy(bodyPattern = it.take(500)) }
+                Field("标题正则（可选）", draft.titlePattern) { draft = draft.copy(titlePattern = it.take(500)) }
+                Field("正文正则（可选）", draft.bodyPattern) { draft = draft.copy(bodyPattern = it.take(500)) }
                 Text("至少填写一项，任意一项命中即允许查看。RE2语法，例如：订单|工单；(?i)bank。无规则时拒绝访问。", style = MaterialTheme.typography.bodySmall)
             }
             if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -132,18 +98,4 @@ private fun GrantDialog(initial: FeishuUserGrant, editing: Boolean, dismiss: () 
     }, confirmButton = { TextButton(onClick = {
         runCatching { AccessPolicy.validate(draft) }.onSuccess { save(draft) }.onFailure { error = it.message.orEmpty() }
     }) { Text("保存授权") } }, dismissButton = { TextButton(onClick = dismiss) { Text("取消") } })
-}
-
-@Composable
-private fun AccessCard(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            content()
-        }
-    }
-}
-@Composable
-private fun AccessField(label: String, value: String, change: (String) -> Unit) {
-    OutlinedTextField(value, change, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth())
 }
