@@ -26,6 +26,9 @@ fun FeishuAccessScreen(model: BridgeViewModel) {
     var secretVisible by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<FeishuUserGrant?>(null) }
     var creating by remember { mutableStateOf(false) }
+    var pickingContact by remember { mutableStateOf(false) }
+    var selectedContact by remember { mutableStateOf<DirectoryMember?>(null) }
+    var contactOrigin by remember { mutableStateOf<DirectoryIdentity?>(null) }
     var removing by remember { mutableStateOf<FeishuUserGrant?>(null) }
     var disableConfirm by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(20.dp),
@@ -66,7 +69,9 @@ fun FeishuAccessScreen(model: BridgeViewModel) {
             Text("最小应用身份权限：im:message.p2p_msg:readonly、im:message:send_as_bot。订阅事件：im.message.receive_v1。", style = MaterialTheme.typography.bodySmall)
         }
         AccessCard("已授权用户 · ${config.users.size}") {
-            Button(enabled = !busy, onClick = { creating = true }) { Text("添加飞书用户") }
+            Button(enabled = !busy && config.accessControlEnabled, onClick = { pickingContact = true }) { Text("从组织通讯录选择用户") }
+            OutlinedButton(enabled = !busy, onClick = { creating = true }) { Text("手动添加 open_id") }
+            Text("可按部门浏览并筛选已加载成员，自动填写姓名与 open_id。需额外开通通讯录只读权限和数据范围；/whoami 不需要这些权限。", style = MaterialTheme.typography.bodySmall)
             if (config.users.isEmpty()) Text("尚未授权任何用户。先让使用者私聊机器人 /whoami，再添加其 open_id。", style = MaterialTheme.typography.bodySmall)
             config.users.sortedWith(compareBy<FeishuUserGrant> { it.role.ordinal }.thenBy { it.name }).forEach { user ->
                 HorizontalDivider()
@@ -88,6 +93,15 @@ fun FeishuAccessScreen(model: BridgeViewModel) {
                 style = MaterialTheme.typography.bodySmall)
         }
         Text("手机本地界面是持有人的管理控制台。飞书用户授权约束远程机器人访问；未登记者不能查询短信。开机后请在前台恢复权限服务。", style = MaterialTheme.typography.bodySmall)
+    }
+    if (pickingContact) DirectoryPicker(model, { pickingContact = false }) { member, origin ->
+        selectedContact = member; contactOrigin = origin; pickingContact = false
+    }
+    selectedContact?.let { member ->
+        val initial = config.users.singleOrNull { it.openId == member.openId } ?: FeishuUserGrant(member.openId, member.name)
+        GrantDialog(initial, true, { selectedContact = null; contactOrigin = null }, {
+            model.saveGrant(it, contactOrigin); selectedContact = null; contactOrigin = null
+        })
     }
     if (creating || editing != null) GrantDialog(editing ?: FeishuUserGrant(""), !creating,
         { creating = false; editing = null }, { model.saveGrant(it); creating = false; editing = null })

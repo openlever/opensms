@@ -23,6 +23,9 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
     val filter = MutableStateFlow("")
     val busy = MutableStateFlow(false)
     val bridgeState = BotAccessService.state
+    private val directoryMutable = MutableStateFlow(DirectoryState())
+    val directory = directoryMutable.asStateFlow()
+    private var directoryJob: Job? = null
     val stats = app.database.messages().stats().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MessageStats())
     val messages = combine(query, filter) { q, f -> q to f }.flatMapLatest { (q, f) -> app.database.messages().observe(q, f) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -107,14 +110,16 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
                     bridgeEnabled = if (reconnect) false else it.bridgeEnabled)
             }
         }
+        if (identityChanged) closeDirectory()
         if (reconnect) app.stopService(Intent(app, BotAccessService::class.java))
         events.send(if (identityChanged) "应用或租户已保存，旧授权已清空；请添加用户后开启直连" else "应用凭据已加密保存；如有变更请恢复连接")
     }
 
-    fun saveGrant(grant: FeishuUserGrant) = action {
+    fun saveGrant(grant: FeishuUserGrant, origin: DirectoryIdentity? = null) = action {
         AccessPolicy.validate(grant)
         withContext(Dispatchers.IO) {
             app.settings.update { latest ->
+                require(origin == null || origin.matches(latest)) { "应用或租户已变更，请重新选择联系人" }
                 val users = latest.users.filterNot { it.openId == grant.openId } + grant
                 require(users.size <= 200) { "最多配置200位用户" }
                 latest.copy(users = users)
@@ -148,6 +153,74 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
                 error("系统限制了权限服务启动，请在手机前台重试")
             }
         } else app.stopService(Intent(app, BotAccessService::class.java))
+    }
+
+    fun openDirectory() {
+        closeDirectory()
+        directoryMutable.value = DirectoryState(identity = DirectoryIdentity.of(settings.value))
+        refreshDirectory()
+    }
+    fun closeDirectory() {
+        directoryJob?.cancel(); directoryJob = null; directoryMutable.value = DirectoryState()
+    }
+    private fun directoryAction(block: suspend (DirectoryState, RelaySettings) -> DirectoryState) {
+        val initial = directoryMutable.value
+        if (initial.loading || initial.identity == null) return
+        val config = settings.value
+        directoryMutable.value = initial.copy(loading = true, error = "")
+        directoryJob = viewModelScope.launch {
+            try {
+                require(initial.identity.matches(config)) { "应用或租户已变更，请重新打开通讯录" }
+                val result = block(initial, config)
+                ensureActive()
+                require(initial.identity.matches(settings.value)) { "应用或租户已变更，请重新打开通讯录" }
+                directoryMutable.value = result.copy(loading = false, loaded = true, pages = result.pages + 1)
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) {
+                ensureActive()
+                directoryMutable.value = initial.copy(loading = false, error = error.message?.take(180) ?: "通讯录读取失败，请重试")
+            }
+        }
+    }
+    fun refreshDirectory() = directoryAction { old, config ->
+        if (old.path.isEmpty()) {
+            val page = app.bridge.directoryScopes(config, refresh = true)
+            DirectoryState(identity = old.identity, departments = page.departments, members = page.members, groups = page.groupCount, scopeNext = page.next)
+        } else {
+            val id = old.path.last().id
+            val departments = app.bridge.directoryDepartments(config, id)
+            val members = app.bridge.directoryMembers(config, id)
+            DirectoryState(identity = old.identity, path = old.path, departments = departments.items, members = members.items,
+                departmentNext = departments.next, memberNext = members.next)
+        }
+    }
+    fun enterDirectoryDepartment(department: DirectoryDepartment) {
+        val old = directoryMutable.value
+        if (old.loading || department !in old.departments || old.path.size >= 32) return
+        directoryMutable.value = DirectoryState(identity = old.identity, path = old.path + department)
+        refreshDirectory()
+    }
+    fun directoryBack() {
+        val old = directoryMutable.value
+        if (old.loading || old.path.isEmpty()) return
+        directoryMutable.value = DirectoryState(identity = old.identity, path = old.path.dropLast(1))
+        refreshDirectory()
+    }
+    fun moreDirectoryScope() = directoryAction { old, config ->
+        check(old.scopeNext.isNotEmpty() && old.pages < 100 && old.members.size < 1000 && old.departments.size < 1000)
+        val page = app.bridge.directoryScopes(config, old.scopeNext)
+        old.copy(departments = (old.departments + page.departments).distinctBy { it.id }.take(1000),
+            members = (old.members + page.members).distinctBy { it.openId }.take(1000), groups = old.groups + page.groupCount, scopeNext = page.next)
+    }
+    fun moreDirectoryMembers() = directoryAction { old, config ->
+        check(old.memberNext.isNotEmpty() && old.pages < 100 && old.members.size < 1000)
+        val page = app.bridge.directoryMembers(config, old.path.last().id, old.memberNext)
+        old.copy(members = (old.members + page.items).distinctBy { it.openId }.take(1000), memberNext = page.next)
+    }
+    fun moreDirectoryDepartments() = directoryAction { old, config ->
+        check(old.departmentNext.isNotEmpty() && old.pages < 100 && old.departments.size < 1000)
+        val page = app.bridge.directoryDepartments(config, old.path.last().id, old.departmentNext)
+        old.copy(departments = (old.departments + page.items).distinctBy { it.id }.take(1000), departmentNext = page.next)
     }
 
     fun testBridge() = action { events.send(app.bridge.test()) }

@@ -45,6 +45,19 @@ internal class FeishuDirectApi(
         validUntil = clock() + (seconds.coerceAtMost(7200) - 60).coerceAtLeast(0) * 1000
         return token
     }
+    @Synchronized
+    fun invalidateToken() { validUntil = 0 }
+
+    internal fun contactGet(config: RelaySettings, path: List<String>, params: List<Pair<String, String>>): JSONObject {
+        val url = base.toHttpUrl().newBuilder().addPathSegments("open-apis/contact/v3")
+        path.forEach { url.addPathSegment(it) }
+        params.forEach { (name, value) -> url.addQueryParameter(name, value) }
+        val request = Request.Builder().url(url.build()).header("Authorization", "Bearer ${prepare(config)}")
+            .header("User-Agent", "SmsBridge-Android/1.3.0").build()
+        return try { exchange(request, 1_048_576).getJSONObject("data") }
+        catch (error: Exception) { invalidateToken(); throw error }
+    }
+
     fun send(config: RelaySettings, actor: String, text: String, uuid: String, stillAllowed: () -> Boolean) {
         require(AccessPolicy.validOpenId(actor) && text.toByteArray().size < 20_000)
         val token = prepare(config)
@@ -60,10 +73,13 @@ internal class FeishuDirectApi(
     }
     private fun post(url: String, json: JSONObject, token: String? = null): JSONObject {
         val request = Request.Builder().url(url).post(json.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-            .header("User-Agent", "SmsBridge-Android/1.2.0").apply { token?.let { header("Authorization", "Bearer $it") } }.build()
+            .header("User-Agent", "SmsBridge-Android/1.3.0").apply { token?.let { header("Authorization", "Bearer $it") } }.build()
+        return exchange(request)
+    }
+    private fun exchange(request: Request, maxBytes: Long = 65_536): JSONObject {
         http.newCall(request).execute().use { response ->
             val source = response.body?.source() ?: throw IOException("飞书响应为空")
-            source.request(65_537); require(source.buffer.size <= 65_536) { "飞书响应过大" }
+            source.request(maxBytes + 1); require(source.buffer.size <= maxBytes) { "飞书响应过大" }
             val value = runCatching { JSONObject(source.readUtf8()) }.getOrElse { throw IOException("飞书返回无效响应，HTTP ${response.code}") }
             val code = value.optInt("code", -1)
             if (!response.isSuccessful || code != 0) throw IOException("飞书接口 HTTP ${response.code} / code $code，请检查应用凭据、权限与发布状态")

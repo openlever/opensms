@@ -8,6 +8,19 @@ import kotlinx.coroutines.flow.first
 /** Phone-direct Feishu session. v1.1's external bridge is no longer used by the APK. */
 class BridgeSession(private val app: SmsBridgeApp) {
     private val api = FeishuDirectApi()
+    private val directory = FeishuDirectory(api)
+
+    suspend fun directoryScopes(config: RelaySettings, cursor: String = "", refresh: Boolean = false) = withContext(Dispatchers.IO) {
+        validateConfig(config)
+        if (refresh) directory.refresh()
+        directory.scopes(config, cursor)
+    }
+    suspend fun directoryMembers(config: RelaySettings, departmentId: String, cursor: String = "") = withContext(Dispatchers.IO) {
+        validateConfig(config); directory.members(config, departmentId, cursor)
+    }
+    suspend fun directoryDepartments(config: RelaySettings, departmentId: String, cursor: String = "") = withContext(Dispatchers.IO) {
+        validateConfig(config); directory.departments(config, departmentId, cursor)
+    }
     private val adapter = object : AccessData {
         private val dao get() = app.database.messages()
         override suspend fun recent(since: Long, now: Long) = dao.recent(since, now)
