@@ -103,6 +103,6 @@ app/src/main/java/io/github/smsbridge/
 docs/         官方文档笔记、设计、测试计划与验证记录
 ```
 
-单元测试覆盖协议签名、地址限制、脱敏、UTF-8/JSON 大小、HTTP 与业务错误。Android 设备测试覆盖 Room 去重、并发认领和中断恢复。执行方式及真机兼容验收见 [测试计划](docs/testing.md)，当前实际验证结果见 [验证记录](docs/verification.md)。
+单元测试覆盖协议签名、地址限制、脱敏、UTF-8/JSON 大小、HTTP 与业务错误。Android 设备测试覆盖 Room 去重、并发认领和中断恢复。执行方式及真机兼容验收见 [测试计划](docs/testing.md)，当前版本验证见 [v1.4 记录](docs/verification-1.4.md)，接入状态与剩余任务见 [项目状态](docs/status.md)。
 
 1.4 在「机器人」页选择连接方式，在「权限」页管理角色及组织通讯录选人；`bridge/` 仅保留 1.1 的可选服务端参考。Webhook 安装步骤适用于明确选择的群汇报方式。权限限制作用于机器人查询通道；手机本地控制台供可信持有人使用，已发出的飞书消息不会自动撤回。
