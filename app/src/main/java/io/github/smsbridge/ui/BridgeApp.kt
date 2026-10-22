@@ -181,7 +181,7 @@ private fun Metric(label: String, value: Int, modifier: Modifier) {
 
 @Composable
 private fun Messages(records: List<SmsRecord>, total: Int, query: String, filter: String,
-    onQuery: (String) -> Unit, onFilter: (String) -> Unit, open: (SmsRecord) -> Unit, import: () -> Unit) {
+    onQuery: (String) -> Unit, onFilter: (String) -> Unit, open: (SmsRecord) -> Unit, importHistory: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PageTitle("短信归档", "共 $total 条记录 · 当前结果最多显示最近 500 条")
         OutlinedTextField(query, onQuery, label = { Text("搜索号码或短信内容") },
@@ -193,7 +193,7 @@ private fun Messages(records: List<SmsRecord>, total: Int, query: String, filter
                 FilterChip(selected = filter == key, onClick = { onFilter(key) }, label = { Text(label) })
             }
         }
-        TextButton(onClick = import) { Icon(Icons.Outlined.Download, null); Spacer(Modifier.width(8.dp)); Text("导入历史短信（仅本地）") }
+        TextButton(onClick = importHistory) { Icon(Icons.Outlined.Download, null); Spacer(Modifier.width(8.dp)); Text("导入历史短信（仅本地）") }
         if (records.isEmpty()) {
             Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Outlined.MarkunreadMailbox, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
@@ -254,7 +254,7 @@ private fun BotSettings(config: RelaySettings, busy: Boolean, save: (RelaySettin
 @Composable
 private fun Preferences(config: RelaySettings, busy: Boolean, granted: Boolean, notifications: Boolean,
     toggle: (Boolean) -> Unit, save: (RelaySettings) -> Unit, appSettings: () -> Unit, battery: () -> Unit,
-    import: () -> Unit, resume: () -> Unit) {
+    importHistory: () -> Unit, resume: () -> Unit) {
     var draft by remember(config) { mutableStateOf(config) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -282,7 +282,7 @@ private fun Preferences(config: RelaySettings, busy: Boolean, granted: Boolean, 
         }
         SectionCard("本地数据", Icons.Outlined.Storage) {
             Text("本地保存收到的原始短信；数字脱敏仅作用于转发正文。删除操作只影响本应用副本。", style = MaterialTheme.typography.bodyMedium)
-            TextButton(enabled = !busy, onClick = import) { Text("导入历史收件箱") }
+            TextButton(enabled = !busy, onClick = importHistory) { Text("导入历史收件箱") }
         }
         if (Build.VERSION.SDK_INT >= 37) Notice("Android 17 对部分验证码短信增加最多三小时的广播和查询延迟。普通应用无法保证实时读取此类短信。", true)
         Notice("最低支持 Android 10，适配至 API 36，并对更新系统保留兼容提示。离线发送受系统调度影响；网络超时重试可能重复送达，消息 ID 可用于核对。")

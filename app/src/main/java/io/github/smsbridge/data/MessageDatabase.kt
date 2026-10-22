@@ -52,7 +52,7 @@ interface MessageDao {
     suspend fun claim(id: String, now: Long): Int
     @Query("UPDATE messages SET status = :state, lastError = :error, nextAttemptAt = :retryAt, updatedAt = :now WHERE id = :id AND status = 'sending'")
     suspend fun finish(id: String, state: String, error: String, retryAt: Long, now: Long)
-    @Query("UPDATE messages SET status = 'pending', lastError = '上次发送中断，等待重试', nextAttemptAt = 0 WHERE status = 'sending' AND updatedAt < :cutoff")
+    @Query("UPDATE messages SET status = CASE WHEN attempts >= 8 THEN 'failed' ELSE 'pending' END, lastError = CASE WHEN attempts >= 8 THEN '已达到最大自动尝试次数，请手动重试' ELSE '上次发送中断，等待重试' END, nextAttemptAt = 0 WHERE status = 'sending' AND updatedAt < :cutoff")
     suspend fun recover(cutoff: Long)
     @Query("UPDATE messages SET status = 'pending', payload = :payload, destinationHash = :destination, attempts = 0, lastError = '', nextAttemptAt = 0 WHERE id = :id AND status NOT IN ('sending','sent')")
     suspend fun retry(id: String, payload: String, destination: String): Int

@@ -19,9 +19,13 @@ class MonitorService : Service() {
         val app = application as SmsBridgeApp
         if (intent?.action == ACTION_STOP) {
             app.appScope.launch {
-                runCatching { app.settings.update { it.copy(monitoring = false) } }
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
+                try {
+                    app.settings.update { it.copy(monitoring = false) }
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                } catch (_: Exception) {
+                    android.util.Log.e("SmsBridge", "无法保存停止状态，请进入应用重试")
+                }
             }
             return START_NOT_STICKY
         }

@@ -1,0 +1,80 @@
+# 短信桥 · SMS Bridge
+
+Android 原生短信归档与飞书群机器人转发应用，Kotlin / Compose Material 3。最低 Android 10（API 29），compileSdk / targetSdk 36。官方资料、适配边界与设计说明见 [docs](docs/README.md)。
+
+## 功能
+
+- 系统短信广播接收，合并长短信、按发送者/正文/时间/订阅去重。
+- Room 本地归档，搜索、已读状态、发送状态、详情与本地副本删除。
+- 飞书 / Lark 群自定义机器人 Webhook，支持签名、关键词前缀、设备标签、连接测试。
+- 持久发送队列，断网恢复、限流处理、最多 8 次自动尝试、逐条人工重试、开机及升级恢复。
+- 发送者与正文包含过滤，默认对独立 4–8 位数字串脱敏；本地仍保存原文。
+- 用户开启的常驻监听通知，Android 13 通知授权、Android 14 前台服务类型适配。
+- 历史收件箱最近 1000 条导入，只归档；列表每次显示搜索结果最近 500 条。
+- 浅色 / 深色主题，Android 12+ 动态取色，四个原生页面。
+
+## 构建 APK
+
+需要 JDK 17、Android SDK Platform 36、Build Tools 35.0.0 与可访问 Google Maven / Maven Central 的网络。Android Studio 打开当前目录并安装提示的 SDK，或命令行：
+
+```sh
+export JAVA_HOME=/path/to/jdk17
+export ANDROID_HOME=/path/to/android-sdk
+sdkmanager "platforms;android-36" "build-tools;35.0.0"
+./gradlew testDebugUnitTest lintDebug assembleDebug
+```
+
+Gradle Wrapper 固定 8.13 并校验发行包 SHA-256。Debug APK：`app/build/outputs/apk/debug/app-debug.apk`。Windows 使用 `gradlew.bat`。
+
+Release：`./gradlew assembleRelease`。默认输出未签名 APK；可在 Android Studio 中使用 Generate Signed Bundle / APK，或配置以下环境变量后构建，密码不要写入仓库：
+
+```sh
+export SMS_BRIDGE_STORE_FILE=/absolute/path/release.jks
+export SMS_BRIDGE_KEY_ALIAS=your-key-alias
+# 在本机安全环境配置 SMS_BRIDGE_STORE_PASSWORD 和 SMS_BRIDGE_KEY_PASSWORD
+./gradlew assembleRelease
+```
+
+## 安装与配置
+
+1. 安装 APK，首次启动后进入「机器人」。在目标飞书群添加「自定义机器人」，粘贴该群的 Webhook；如启用签名，填入对应密钥。保存并点击连接测试。
+2. 机器人启用了关键词校验时，把关键词填在消息前缀中。手机开启自动校准时间，避免签名过期。
+3. 在「设置」保存转发与脱敏规则，在「概览」同意并开启监听，授予接收短信及通知权限。
+4. 按手机厂商需要允许自启动和后台运行，检查系统电池优化。收到普通新短信后，在「短信」核对送达状态和错误原因。
+5. 历史导入会单独请求 READ_SMS，导入后不会自动发送。手动发送某条历史/过滤/失败记录时，会明确确认群组转发，使用当前脱敏配置并忽略过滤条件。
+
+`RECEIVE_SMS` / `READ_SMS` 属于 hard restricted 权限，部分安装器不会允许普通侧载应用获得。自有测试设备可使用支持受限权限白名单的 ADB 安装器，例如：
+
+```sh
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+# 仍需在应用内完成运行时授权。若设备策略禁止授予，需采用允许该用途的安装/企业管理方式。
+```
+
+不使用 `adb install --restrict-permissions`；该选项会禁用安装时的受限权限白名单。不能用普通授权弹窗绕过安装器或企业策略。
+
+## 运行边界
+
+- 长期接收依靠清单短信广播与持久化任务。前台服务提供可见状态，不保证进程永不被系统终止；断网、Doze、厂商省电会延迟发送。
+- 重启后监听开关和队列保留；常驻通知通过重新进入应用并点击「恢复常驻监听通知」开启。强行停止后必须手动启动应用。开机首次解锁前不处理短信，期间未收到的短信可手动导入。
+- Android 17 对部分 OTP 短信的广播/查询增加三小时延迟；其他版本也可能对含 SMS Retriever hash 的短信特殊处理。不保证全部验证码实时转发，详见 [Android 文档](docs/android.md)。
+- 本应用管理自己的短信副本，不发送短信、不删除或更改系统收件箱，也不提供 MMS / RCS 客户端。
+- 自动转发关闭时队列暂停；暂停期间收到的新短信仅归档，恢复后不会自动补发这些归档记录。已开始的网络请求可能继续完成。
+- 更换机器人后旧目标的待发项会失败，防止自动发送到新群；逐条人工确认后才能重新排队。
+- 超时可能发生在飞书已接收后，重试具有至少一次语义，可能重复，汇报包含消息 ID。机器人限流为应用实例内串行节流；同一机器人被其他设备/服务共用时仍可能限流。
+- 凭据用 Android Keystore 的 AES-GCM 加密，关闭云端备份/设备迁移；短信数据库由应用沙箱保护，未做数据库整体加密。不要将群 Webhook 放进源码或提交记录。
+- 上架 Google Play 需要满足 SMS 权限和前台服务用途审核，侧载可运行不代表审核通过。
+
+## 代码结构
+
+```text
+app/src/main/java/io/github/smsbridge/
+  core/       签名、URL 校验、过滤、脱敏、去重和退避
+  data/       Room 数据库、短信仓库、Keystore 设置存储
+  network/    飞书 HTTPS 协议与错误分类
+  sms/        短信广播、开机恢复、前台服务
+  work/       唯一串行队列、延迟重试唤醒、周期恢复
+  ui/         Material 3 四个页面与 ViewModel
+docs/         官方文档笔记、设计、测试计划与验证记录
+```
+
+单元测试覆盖协议签名、地址限制、脱敏、UTF-8/JSON 大小、HTTP 与业务错误。Android 设备测试覆盖 Room 去重、并发认领和中断恢复。执行方式及真机兼容验收见 [测试计划](docs/testing.md)，当前实际验证结果见 [验证记录](docs/verification.md)。

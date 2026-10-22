@@ -22,10 +22,20 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    val releaseStore = System.getenv("SMS_BRIDGE_STORE_FILE")
+    if (!releaseStore.isNullOrBlank()) {
+        signingConfigs.create("production") {
+            storeFile = rootProject.file(releaseStore)
+            storePassword = System.getenv("SMS_BRIDGE_STORE_PASSWORD") ?: error("Missing SMS_BRIDGE_STORE_PASSWORD")
+            keyAlias = System.getenv("SMS_BRIDGE_KEY_ALIAS") ?: error("Missing SMS_BRIDGE_KEY_ALIAS")
+            keyPassword = System.getenv("SMS_BRIDGE_KEY_PASSWORD") ?: error("Missing SMS_BRIDGE_KEY_PASSWORD")
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (!releaseStore.isNullOrBlank()) signingConfig = signingConfigs.getByName("production")
         }
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
