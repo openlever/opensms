@@ -19,7 +19,9 @@ jobs:
       - name: Install Android SDK
         run: sdkmanager 'platforms;android-36.1' 'build-tools;36.1.0'
       - name: Verify and build
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+      - name: Verify Feishu bridge
+        run: python3 -m unittest discover -s bridge -p 'test_*.py' -v
       - uses: actions/upload-artifact@v4
         if: always()
         with:

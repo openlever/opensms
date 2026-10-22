@@ -12,3 +12,6 @@ captures/
 docs/sources/*.html
 *.apk
 *.aab
+bridge/.env
+bridge/data/
+**/__pycache__/
