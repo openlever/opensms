@@ -98,6 +98,8 @@ interface CommandDao {
     suspend fun attempted(id: String, retryAt: Long)
     @Query("SELECT count(*) FROM command_receipts WHERE actorId = :actor AND createdAt >= :since")
     suspend fun recentCount(actor: String, since: Long): Int
+    @Query("SELECT count(*) FROM command_receipts WHERE createdAt >= :since")
+    suspend fun totalRecentCount(since: Long): Int
     @Query("DELETE FROM command_receipts WHERE createdAt < :cutoff") suspend fun prune(cutoff: Long)
 }
 

@@ -14,6 +14,7 @@ internal interface DirectCommandStore {
     suspend fun insert(value: CommandReceipt)
     suspend fun pending(appId: String, now: Long, since: Long): List<CommandReceipt>
     suspend fun count(actor: String, since: Long): Int
+    suspend fun totalCount(since: Long): Int
     suspend fun update(id: String, state: String)
     suspend fun attempted(id: String, retryAt: Long)
     suspend fun prune(cutoff: Long)
@@ -33,7 +34,7 @@ internal class DirectCommandRouter(
         val current = config()
         if (!active(current)) return@withLock
         val receipt = parse(payload, current, clock()) ?: return@withLock
-        if (store.count(receipt.actorId, clock() - 60_000) >= 12) return@withLock
+        if (store.totalCount(clock() - 300_000) >= 1000 || store.count(receipt.actorId, clock() - 60_000) >= 12) return@withLock
         store.insert(receipt) // INSERT IGNORE and stable message UUID make SDK redelivery idempotent.
     }
 
@@ -51,6 +52,7 @@ internal class DirectCommandRouter(
             store.attempted(receipt.requestId, clock() + (2_000L shl receipt.attempts.coerceIn(0, 7)).coerceAtMost(60_000))
             try {
                 prepare(current) // Fetch credentials before reading SMS or deciding authorization.
+                currentCoroutineContext().ensureActive()
                 if (!samePolicy(current)) continue
                 val text = when (receipt.kind) {
                     "whoami" -> "open_id：${receipt.actorId}\ntenant_key：${receipt.tenantKey}\nApp ID：${receipt.originAppId}"

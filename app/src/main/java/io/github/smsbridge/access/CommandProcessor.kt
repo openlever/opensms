@@ -101,7 +101,7 @@ class CommandProcessor(
             records.forEach { record ->
                 appendLine("\nID：${record.id}")
                 appendLine("发送者：${record.sender} · ${time(record.receivedAt)}")
-                appendLine("标题：${mask(AccessPolicy.title(record), config)}")
+                appendLine("标题：${mask(AccessPolicy.title(record), config).take(120)}")
                 appendLine(mask(record.body, config).take(240))
                 appendLine("详情：/detail ${record.id.take(12)}")
             }

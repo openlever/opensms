@@ -1,6 +1,7 @@
 package io.github.smsbridge.access
 
 import io.github.smsbridge.data.SmsRecord
+import io.github.smsbridge.data.RelaySettings
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -31,10 +32,11 @@ class AccessPolicyTest {
         assertEquals("21", AccessPolicy.visible(restricted, listOf(sms(21, "通知\n付款成功")), now).single().id)
     }
 
-    @Test fun titleUsesFirstNonblankLineOnly() {
+    @Test fun titleUsesLiteralFirstLineIncludingAnEmptyLine() {
         val restricted = normal.copy(role = FeishuRole.RESTRICTED, titlePattern = "^订单")
         assertTrue(AccessPolicy.visible(restricted, listOf(sms(1, "广告\n订单详情")), now).isEmpty())
-        assertEquals(1, AccessPolicy.visible(restricted, listOf(sms(2, "\n订单详情")), now).size)
+        assertTrue(AccessPolicy.visible(restricted, listOf(sms(2, "\n订单详情")), now).isEmpty())
+        assertEquals(1, AccessPolicy.visible(restricted, listOf(sms(3, "订单详情\n广告")), now).size)
     }
 
     @Test fun missingInvalidAndDisabledGrantsFailClosed() {
@@ -51,11 +53,11 @@ class AccessPolicyTest {
         AccessPolicy.validate(normal.copy(role = FeishuRole.RESTRICTED, bodyPattern = "(?i)bank|订单"))
     }
 
-    @Test fun bridgeRequiresHttpsRootAndRejectsCredentialsAndQueries() {
-        assertTrue(AccessPolicy.validBridgeUrl("https://bridge.example.com"))
-        assertFalse(AccessPolicy.validBridgeUrl("http://bridge.example.com"))
-        assertFalse(AccessPolicy.validBridgeUrl("https://user:pass@bridge.example.com"))
-        assertFalse(AccessPolicy.validBridgeUrl("https://bridge.example.com/?token=secret"))
-        assertFalse(AccessPolicy.validBridgeUrl("https://bridge.example.com/path"))
+    @Test fun directConfigRequiresRealCredentialsButAllowsTenantBootstrap() {
+        val config = RelaySettings(bridgeAppId = "cli_example0001", botAppSecret = "example-secret-00000000")
+        BridgeSession.validateConfig(config)
+        assertThrows(IllegalArgumentException::class.java) { BridgeSession.validateConfig(config.copy(botAppSecret = "")) }
+        assertThrows(IllegalArgumentException::class.java) { BridgeSession.validateConfig(config.copy(bridgeAppId = "other")) }
+        assertThrows(IllegalArgumentException::class.java) { BridgeSession.validateConfig(config.copy(bridgeTenant = "bad tenant")) }
     }
 }

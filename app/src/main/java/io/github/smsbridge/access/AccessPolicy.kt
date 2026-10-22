@@ -2,7 +2,6 @@ package io.github.smsbridge.access
 
 import com.google.re2j.Pattern
 import io.github.smsbridge.data.SmsRecord
-import java.net.URI
 
 enum class FeishuRole(val label: String) { ADMIN("管理员"), NORMAL("普通用户"), RESTRICTED("限定用户") }
 
@@ -18,7 +17,7 @@ data class FeishuUserGrant(
 object AccessPolicy {
     const val WINDOW_MILLIS = 15 * 60_000L
     const val RECENT_LIMIT = 5
-    fun title(record: SmsRecord): String = record.body.lineSequence().firstOrNull { it.isNotBlank() }?.take(120).orEmpty()
+    fun title(record: SmsRecord): String = record.body.lineSequence().firstOrNull().orEmpty()
     fun validOpenId(value: String) = Regex("ou_[A-Za-z0-9_-]{8,128}").matches(value)
 
     fun validate(grant: FeishuUserGrant) {
@@ -47,12 +46,6 @@ object AccessPolicy {
             .sortedWith(compareByDescending<SmsRecord> { it.receivedAt }.thenBy { it.id })
             .take(RECENT_LIMIT).toList()
     }
-
-    fun validBridgeUrl(value: String): Boolean = runCatching {
-        val uri = URI(value)
-        uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.rawUserInfo == null &&
-            uri.rawQuery == null && uri.rawFragment == null && uri.rawPath in setOf("", "/")
-    }.getOrDefault(false)
 
     private fun compile(rule: String): Pattern? = if (rule.isBlank()) null else Pattern.compile(rule)
 }

@@ -84,7 +84,7 @@ fun FeishuAccessScreen(model: BridgeViewModel) {
         }
         AccessCard("私聊命令") {
             SelectionContainer { Text("/help\n/whoami\n/sms [关键词]\n/detail 短信ID [内容页]\n/test\n/retry [短信ID]\n/status\n\n管理员：\n/history [页码] [关键词]\n/delete 短信ID\n/monitor on 或 off", style = MaterialTheme.typography.bodySmall) }
-            Text("/retry 不带ID时重查当前可见短信，带ID时重发该条可见短信。每次都会重新检查角色、时间和正则。标题取正文首个非空行，正则命中即允许查看整条。",
+            Text("/retry 不带ID时重查当前可见短信，带ID时重发该条可见短信。每次都会重新检查角色、时间和正则。标题取正文首行，正则命中即允许查看整条。",
                 style = MaterialTheme.typography.bodySmall)
         }
         Text("手机本地界面是持有人的管理控制台。飞书用户授权约束远程机器人访问；未登记者不能查询短信。开机后请在前台恢复权限服务。", style = MaterialTheme.typography.bodySmall)

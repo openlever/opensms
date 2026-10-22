@@ -27,6 +27,7 @@ class BridgeSession(private val app: SmsBridgeApp) {
         override suspend fun insert(value: CommandReceipt) { dao.insert(value) }
         override suspend fun pending(appId: String, now: Long, since: Long) = dao.pending(appId, now, since)
         override suspend fun count(actor: String, since: Long) = dao.recentCount(actor, since)
+        override suspend fun totalCount(since: Long) = dao.totalRecentCount(since)
         override suspend fun update(id: String, state: String) {
             // Preserve only the generic idempotent mutation receipt; never persist query replies.
             dao.update(id, state, dao.get(id)?.outcome.orEmpty())

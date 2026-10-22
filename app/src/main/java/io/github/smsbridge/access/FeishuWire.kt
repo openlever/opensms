@@ -109,11 +109,10 @@ private class ProtoReader(private val input: ByteArray) {
 
 /** SDK fragments are indexed from zero and expire after five seconds. Bounds prevent unbounded buffering. */
 internal class FeishuFragments(private val clock: () -> Long = System::currentTimeMillis) {
-    private data class Parts(val count: Int, val until: Long, val values: MutableMap<Int, ByteArray> = mutableMapOf())
+    private data class Parts(val count: Int, var until: Long, val values: MutableMap<Int, ByteArray> = mutableMapOf())
     private val pending = mutableMapOf<String, Parts>()
     fun combine(frame: FeishuFrame): ByteArray? {
         val payload = frame.payload ?: return null
-        require(frame.encoding.isNullOrEmpty() || frame.encoding == "json") { "不支持的事件编码" }
         val count = frame.header("sum")?.toIntOrNull() ?: error("缺少事件分片数量")
         val seq = frame.header("seq")?.toIntOrNull() ?: error("缺少事件分片序号")
         require(count in 1..256 && seq in 0 until count)
@@ -126,6 +125,7 @@ internal class FeishuFragments(private val clock: () -> Long = System::currentTi
         require(parts.count == count)
         parts.values[seq]?.let { require(it.contentEquals(payload)) }
         parts.values[seq] = payload
+        parts.until = clock() + 5_000
         if (parts.values.values.sumOf { it.size } > FeishuFrame.MAX_BYTES) {
             pending.remove(id); error("事件合包过大")
         }
