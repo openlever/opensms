@@ -103,14 +103,25 @@ interface CommandDao {
     suspend fun recentCount(actor: String, since: Long): Int
     @Query("SELECT count(*) FROM command_receipts WHERE createdAt >= :since")
     suspend fun totalRecentCount(since: Long): Int
+    @Query("UPDATE command_receipts SET argument='' WHERE requestId=:id AND kind='send'") suspend fun redact(id: String)
     @Query("DELETE FROM command_receipts WHERE createdAt < :cutoff") suspend fun prune(cutoff: Long)
 }
 
-@Database(entities = [SmsRecord::class, CommandReceipt::class], version = 3, exportSchema = true)
+@Database(entities = [SmsRecord::class, CommandReceipt::class, BotNotice::class, OutgoingSms::class], version = 4, exportSchema = true)
 abstract class MessageDatabase : RoomDatabase() {
     abstract fun messages(): MessageDao
     abstract fun commands(): CommandDao
+    abstract fun notices(): BotNoticeDao
+    abstract fun outgoing(): OutgoingSmsDao
     companion object {
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS bot_notices (id TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL, relatedId TEXT NOT NULL, actorId TEXT NOT NULL, appId TEXT NOT NULL, tenant TEXT NOT NULL, epoch INTEGER NOT NULL, createdAt INTEGER NOT NULL, state TEXT NOT NULL, attempts INTEGER NOT NULL, nextAttemptAt INTEGER NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_bot_notices_state_nextAttemptAt ON bot_notices(state,nextAttemptAt)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS sms_outbox (token TEXT NOT NULL PRIMARY KEY, commandId TEXT NOT NULL, actorId TEXT NOT NULL, appId TEXT NOT NULL, tenant TEXT NOT NULL, epoch INTEGER NOT NULL, recipient TEXT NOT NULL, body TEXT NOT NULL, createdAt INTEGER NOT NULL, expiresAt INTEGER NOT NULL, subscriptionId INTEGER NOT NULL, partCount INTEGER NOT NULL, state TEXT NOT NULL, sentParts TEXT NOT NULL, result TEXT NOT NULL)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_sms_outbox_commandId ON sms_outbox(commandId)")
+            }
+        }
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE command_receipts ADD COLUMN originAppId TEXT NOT NULL DEFAULT ''")

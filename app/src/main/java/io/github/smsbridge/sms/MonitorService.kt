@@ -32,7 +32,7 @@ class MonitorService : Service() {
         if (!app.settings.current.monitoring) { stopSelf(); return START_NOT_STICKY }
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, "短信监听状态", NotificationManager.IMPORTANCE_LOW)
-                .apply { description = "显示用户开启的短信接收与群组转发状态" })
+                .apply { description = "显示用户开启的短信接收与飞书通知状态" })
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 1, Intent(this, MonitorService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_bridge)

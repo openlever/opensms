@@ -26,6 +26,7 @@ class SmsReceiver : BroadcastReceiver() {
                     app.repository.receive(first.displayOriginatingAddress.orEmpty(),
                         parts.joinToString("") { it.displayMessageBody.orEmpty() }, first.timestampMillis, sim)
                     DeliveryScheduler.enqueue(context)
+                    io.github.smsbridge.work.BotNoticeScheduler.enqueue(context)
                 }
             } catch (_: Exception) {
                 android.util.Log.e("SmsBridge", "短信存储或任务调度失败，请检查设备存储与应用状态")

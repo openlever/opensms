@@ -34,6 +34,12 @@ data class RelaySettings(
     val bridgeAppId: String = "",
     val bridgeTenant: String = "",
     val users: List<FeishuUserGrant> = emptyList(),
+    val notifyAdmins: Boolean = true,
+    val heartbeatEnabled: Boolean = true,
+    val heartbeatTime: String = "09:00",
+    val remoteSmsEnabled: Boolean = false,
+    val noticeEpoch: Long = 0,
+
 ) {
     // Keep the existing encrypted flag as the single source of truth for upgrade compatibility.
     val connectionMode: ConnectionMode get() = if (accessControlEnabled) ConnectionMode.APP_LONG_CONNECTION else ConnectionMode.GROUP_WEBHOOK
@@ -60,6 +66,9 @@ class SettingsStore(context: Context) {
             put("accessControlEnabled", clean.accessControlEnabled); put("bridgeEnabled", clean.bridgeEnabled)
             put("botAppSecret", clean.botAppSecret)
             put("bridgeAppId", clean.bridgeAppId); put("bridgeTenant", clean.bridgeTenant)
+            put("notifyAdmins", clean.notifyAdmins); put("heartbeatEnabled", clean.heartbeatEnabled)
+            put("heartbeatTime", clean.heartbeatTime); put("remoteSmsEnabled", clean.remoteSmsEnabled)
+            put("noticeEpoch", clean.noticeEpoch)
             put("users", JSONArray().apply { clean.users.forEach { user -> put(JSONObject().apply {
                 put("openId", user.openId); put("name", user.name); put("role", user.role.name)
                 put("titlePattern", user.titlePattern); put("bodyPattern", user.bodyPattern); put("enabled", user.enabled)
@@ -89,6 +98,9 @@ class SettingsStore(context: Context) {
                 bridgeEnabled = json.optBoolean("bridgeEnabled", false) && json.optString("botAppSecret").isNotBlank(),
                 botAppSecret = json.optString("botAppSecret"), bridgeAppId = json.optString("bridgeAppId"),
                 bridgeTenant = json.optString("bridgeTenant"),
+                notifyAdmins = json.optBoolean("notifyAdmins", true), heartbeatEnabled = json.optBoolean("heartbeatEnabled", true),
+                heartbeatTime = json.optString("heartbeatTime", "09:00"), remoteSmsEnabled = json.optBoolean("remoteSmsEnabled", false),
+                noticeEpoch = json.optLong("noticeEpoch", 0),
                 users = (json.optJSONArray("users") ?: JSONArray()).let { rows -> (0 until rows.length()).map { index ->
                     val user = rows.getJSONObject(index)
                     FeishuUserGrant(user.getString("openId"), user.optString("name"), FeishuRole.valueOf(user.getString("role")),

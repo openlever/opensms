@@ -34,6 +34,16 @@ class BridgeSession(private val app: SmsBridgeApp) {
     private val processor = CommandProcessor({ app.settings.current }, adapter, { enabled ->
         app.settings.update { it.copy(monitoring = enabled) }
         if (!enabled) app.stopService(android.content.Intent(app, io.github.smsbridge.sms.MonitorService::class.java))
+    }, outgoing = { command ->
+        val prior = app.database.commands().get(command.id)
+        if (command.kind == "send" && prior?.outcome?.isNotBlank() == true) prior.outcome
+        else {
+            val result = app.outgoing.execute(command)
+            // Failed drafts keep only a generic error so reply retries need no SMS body.
+            if (command.kind == "send" && app.database.outgoing().byCommand(command.id) == null)
+                app.database.commands().update(command.id, "executed", result)
+            result
+        }
     })
     private val store = object : DirectCommandStore {
         private val dao get() = app.database.commands()
@@ -45,6 +55,7 @@ class BridgeSession(private val app: SmsBridgeApp) {
             // Preserve only the generic idempotent mutation receipt; never persist query replies.
             dao.update(id, state, dao.get(id)?.outcome.orEmpty())
         }
+        override suspend fun redact(id: String) = dao.redact(id)
         override suspend fun attempted(id: String, retryAt: Long) = dao.attempted(id, retryAt)
         override suspend fun prune(cutoff: Long) = dao.prune(cutoff)
     }
@@ -58,6 +69,14 @@ class BridgeSession(private val app: SmsBridgeApp) {
     }
 
     suspend fun run(state: (String) -> Unit): Unit = coroutineScope {
+        launch {
+            while (isActive) {
+                try { app.notifier.tick() }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { /* Persisted notice queue will retry. */ }
+                delay(30_000)
+            }
+        }
         launch {
             while (isActive) {
                 try { router.deliver() }

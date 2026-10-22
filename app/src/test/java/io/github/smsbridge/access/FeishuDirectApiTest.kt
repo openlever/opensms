@@ -26,7 +26,10 @@ class FeishuDirectApiTest {
             assertEquals("Bearer $jwt", request.getHeader("Authorization"))
             assertEquals("ou_actor0001", reply.getString("receive_id"))
             assertEquals("stable-id", reply.getString("uuid"))
-            assertEquals("秘密短信", JSONObject(reply.getString("content")).getString("text"))
+            assertEquals("interactive", reply.getString("msg_type"))
+            val card = JSONObject(reply.getString("content"))
+            assertEquals("2.0", card.getString("schema"))
+            assertTrue(card.toString().contains("秘密短信"))
             assertEquals(3, server.requestCount)
         }
     }

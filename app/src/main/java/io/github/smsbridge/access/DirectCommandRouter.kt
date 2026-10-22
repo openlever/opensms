@@ -17,6 +17,7 @@ internal interface DirectCommandStore {
     suspend fun totalCount(since: Long): Int
     suspend fun update(id: String, state: String)
     suspend fun attempted(id: String, retryAt: Long)
+    suspend fun redact(id: String) {}
     suspend fun prune(cutoff: Long)
 }
 
@@ -59,6 +60,7 @@ internal class DirectCommandRouter(
                     "help" -> HELP
                     else -> execute(RemoteCommand(receipt.requestId, receipt.actorId, receipt.kind, receipt.argument, receipt.createdAt))
                 }
+                if (receipt.kind == "send") store.redact(receipt.requestId)
                 currentCoroutineContext().ensureActive()
                 if (!samePolicy(current) || clock() - receipt.createdAt > 300_000) continue
                 send(current, receipt.actorId, text, receipt.requestId) { samePolicy(current) && clock() - receipt.createdAt <= 300_000 }
@@ -73,8 +75,8 @@ internal class DirectCommandRouter(
 
     companion object {
         val SELF_COMMANDS = setOf("whoami", "help")
-        private val COMMANDS = SELF_COMMANDS + setOf("sms", "history", "detail", "retry", "test", "status", "delete", "monitor")
-        const val HELP = "/whoami\n/sms [关键词]\n/detail 短信ID [内容页]\n/test\n/retry [短信ID]\n/status\n管理员另可 /history [页码] [关键词]、/delete 短信ID、/monitor on|off。\n先由手机持有人绑定租户并添加 open_id；未登记用户不能访问短信。"
+        private val COMMANDS = SELF_COMMANDS + setOf("sms", "history", "detail", "retry", "test", "status", "delete", "monitor", "send", "confirm", "cancel", "sendstatus")
+        const val HELP = "/whoami\n/sms [关键词]\n/detail 短信ID [内容页]\n/test\n/retry [短信ID]\n/status\n管理员另可 /history [页码] [关键词]、/delete 短信ID、/monitor on|off、/send 号码 正文、/confirm 确认码、/cancel 确认码、/sendstatus 确认码。\n先由手机持有人绑定租户并添加 open_id；未登记用户不能访问短信。"
         fun parse(payload: ByteArray, config: RelaySettings, now: Long): CommandReceipt? = runCatching {
             if (payload.size > FeishuFrame.MAX_BYTES) return null
             val json = JSONObject(payload.toString(Charsets.UTF_8))

@@ -68,4 +68,24 @@ class MessageDatabaseTest {
         assertNull(dao.next(1_000))
     }
 
+    @Test fun botNoticesDeduplicateWithoutStoringSmsTextAndStopAfterEightAttempts() = runBlocking {
+        val notices = db.notices()
+        val notice = BotNotice("stable", "sms", "sms-id", "ou_actor0001", "app", "tenant", 1, 100)
+        assertTrue(notices.insert(notice) != -1L)
+        assertEquals(-1L, notices.insert(notice.copy(createdAt = 200)))
+        assertEquals(1, notices.due(1000).size)
+        repeat(8) { notices.attempted("stable", 0) }
+        assertTrue(notices.due(1000).isEmpty())
+    }
+    @Test fun outgoingSmsCanOnlyBeClaimedOnceAndLateSubmitCannotOverwriteSuccess() = runBlocking {
+        val outbox = db.outgoing()
+        val row = OutgoingSms("token", "command", "actor", "app", "tenant", 0, "13800000000", "body", 100, 200, 1, 1)
+        outbox.insert(row)
+        assertEquals(1, outbox.claim("token", 150)); assertEquals(0, outbox.claim("token", 150))
+        assertEquals("", outbox.get("token")!!.body)
+        outbox.update(outbox.get("token")!!.copy(state = "sent", result = "system accepted"))
+        outbox.submitted("token", "submitted", "late callback")
+        assertEquals("sent", outbox.get("token")!!.state)
+    }
+
 }

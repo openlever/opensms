@@ -31,7 +31,7 @@ class BotAccessService : Service() {
         val open = PendingIntent.getActivity(this, 10, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 11, Intent(this, BotAccessService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(this, "feishu-access").setSmallIcon(R.drawable.ic_bridge)
-            .setContentTitle("飞书机器人直连运行中").setContentText("按已分配角色响应私聊查询 · 点击管理")
+            .setContentTitle("飞书机器人直连运行中").setContentText("管理员通知、每日心跳与授权私聊 · 点击管理")
             .setOngoing(true).setSilent(true).setContentIntent(open).addAction(android.R.drawable.ic_media_pause, "停止服务", stop).build()
         ServiceCompat.startForeground(this, 1002, notification,
             if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)

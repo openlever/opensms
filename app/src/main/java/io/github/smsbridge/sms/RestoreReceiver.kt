@@ -10,5 +10,7 @@ class RestoreReceiver : BroadcastReceiver() {
         if (intent.action !in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)) return
         DeliveryScheduler.install(context)
         DeliveryScheduler.enqueue(context)
+        io.github.smsbridge.work.BotNoticeScheduler.install(context)
+        io.github.smsbridge.work.BotNoticeScheduler.enqueue(context)
     }
 }

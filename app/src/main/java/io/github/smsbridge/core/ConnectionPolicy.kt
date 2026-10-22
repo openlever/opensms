@@ -11,7 +11,7 @@ object ConnectionPolicy {
         require(!config.storageError) { "请先恢复有效配置，再切换连接方式" }
         if (config.connectionMode == mode) return config
         return config.copy(accessControlEnabled = mode == ConnectionMode.APP_LONG_CONNECTION,
-            bridgeEnabled = false, autoForward = false)
+            bridgeEnabled = false, autoForward = false, remoteSmsEnabled = false, noticeEpoch = config.noticeEpoch + 1)
     }
     fun canForward(config: RelaySettings) = config.connectionMode == ConnectionMode.GROUP_WEBHOOK &&
         !config.storageError && config.monitoring && config.autoForward && RelayRules.validWebhook(config.webhook)

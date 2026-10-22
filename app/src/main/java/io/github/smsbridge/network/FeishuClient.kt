@@ -52,8 +52,8 @@ class FeishuClient(private val http: OkHttpClient = OkHttpClient.Builder()
         fun createBody(config: RelaySettings, text: String, timestamp: Long): String {
             var safeText = RelayRules.truncateUtf8(text)
             while (true) {
-                val json = JSONObject().put("msg_type", "text")
-                    .put("content", JSONObject().put("text", safeText))
+                val json = JSONObject().put("msg_type", "interactive")
+                    .put("card", FeishuCards.bounded(safeText))
                 if (config.secret.isNotBlank()) {
                     json.put("timestamp", timestamp.toString()).put("sign", RelayRules.signature(timestamp, config.secret))
                 }

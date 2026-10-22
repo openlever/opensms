@@ -29,6 +29,7 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
     private val directoryMutable = MutableStateFlow(DirectoryState())
     val directory = directoryMutable.asStateFlow()
     private var directoryJob: Job? = null
+    val noticeSummary = app.database.notices().summary().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NoticeSummary())
     val stats = app.database.messages().stats().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MessageStats())
     val messages = combine(query, filter) { q, f -> q to f }.flatMapLatest { (q, f) -> app.database.messages().observe(q, f) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -110,6 +111,8 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
                 it.copy(botAppSecret = config.botAppSecret,
                     bridgeAppId = config.bridgeAppId, bridgeTenant = config.bridgeTenant,
                     users = if (identityChanged) emptyList() else it.users,
+                    remoteSmsEnabled = if (identityChanged) false else it.remoteSmsEnabled,
+                    noticeEpoch = if (identityChanged) it.noticeEpoch + 1 else it.noticeEpoch,
                     bridgeEnabled = if (reconnect) false else it.bridgeEnabled)
             }
         }
@@ -134,6 +137,26 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
     fun removeGrant(openId: String) = action {
         withContext(Dispatchers.IO) { app.settings.update { it.copy(users = it.users.filterNot { user -> user.openId == openId }) } }
         events.send("已撤销该用户授权")
+    }
+
+    fun saveAutomation(notify: Boolean, heartbeat: Boolean, time: String) = action {
+        io.github.smsbridge.notify.NoticePolicy.time(time)
+        withContext(Dispatchers.IO) {
+            app.settings.update { it.copy(notifyAdmins = notify, heartbeatEnabled = heartbeat, heartbeatTime = time) }
+            if (!notify) app.database.notices().discard("sms")
+            if (!heartbeat) app.database.notices().discard("heartbeat")
+        }
+        io.github.smsbridge.work.BotNoticeScheduler.scheduleDaily(app, true)
+        io.github.smsbridge.work.BotNoticeScheduler.enqueue(app)
+        events.send("管理员通知与心跳设置已保存")
+    }
+    fun setRemoteSmsEnabled(enabled: Boolean) = action {
+        if (enabled) {
+            require(settings.value.accessControlEnabled && !settings.value.storageError) { "请先选择长连接并恢复有效配置" }
+            require(ContextCompat.checkSelfPermission(app, android.Manifest.permission.SEND_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED) { "未获得发送短信权限，功能保持关闭" }
+        }
+        withContext(Dispatchers.IO) { app.settings.update { it.copy(remoteSmsEnabled = enabled) } }
+        events.send(if (enabled) "已允许管理员创建并确认手机短信发送" else "管理员发短信已关闭")
     }
 
     fun setConnectionMode(mode: ConnectionMode) = action {
@@ -169,6 +192,8 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
                 error("系统限制了权限服务启动，请在手机前台重试")
             }
         } else app.stopService(Intent(app, BotAccessService::class.java))
+        io.github.smsbridge.work.BotNoticeScheduler.scheduleDaily(app, true)
+        if (enabled) io.github.smsbridge.work.BotNoticeScheduler.enqueue(app)
     }
 
     fun openDirectory() {

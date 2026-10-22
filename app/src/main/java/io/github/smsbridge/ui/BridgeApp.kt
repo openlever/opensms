@@ -91,7 +91,7 @@ fun BridgeApp(
         onDismissRequest = { consent = false }, icon = { Icon(Icons.Outlined.PrivacyTip, null) },
         title = { Text("开启短信监听") },
         text = { Text(if (config.accessControlEnabled)
-            "新短信将保存在本机。飞书权限模式下，已授权用户可通过机器人私聊在各自角色范围内查询；不会通过群 Webhook 向整群发送正文。"
+            "新短信将保存在本机。${if (config.notifyAdmins) "开启直连并绑定租户后，将私聊通知已启用管理员。" else "管理员自动通知已关闭。"}已授权用户还可通过机器人在各自角色范围内私聊查询。通知和查询使用当前脱敏设置。"
             else if (config.autoForward && RelayRules.validWebhook(config.webhook))
             "新收到的短信会保存在本机，并按已保存规则转发到机器人所在群。群内成员可看到转发内容；当前${if (config.redactCodes) "已开启" else "未开启"}数字脱敏。你可以随时停止。"
             else "新收到的短信将保存在本应用的本地归档中。保存有效机器人地址并开启自动转发后，新短信将按规则发送到该群。") },
@@ -141,7 +141,7 @@ private fun Overview(config: RelaySettings, stats: MessageStats, granted: Boolea
                 Text(when {
                     !granted -> "首次开启需要你的短信授权。"
                     !config.monitoring -> "开启后自动归档新短信，按你的规则转发。"
-                    config.accessControlEnabled -> "新短信仅本地归档，飞书用户按分配的角色私聊查询。"
+                    config.accessControlEnabled -> if (config.notifyAdmins) "新短信归档后通知已启用管理员，飞书用户还可按角色私聊查询。" else "新短信本地归档，管理员自动通知已关闭；飞书用户可按角色私聊查询。"
                     !config.autoForward -> "当前只归档，自动转发已暂停。"
                     !RelayRules.validWebhook(config.webhook) -> "已在本机归档，配置机器人即可转发新短信。"
                     else -> "按已保存的规则处理新短信。网络恢复后将继续发送。"

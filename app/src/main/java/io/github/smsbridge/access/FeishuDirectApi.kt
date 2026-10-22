@@ -1,6 +1,7 @@
 package io.github.smsbridge.access
 
 import io.github.smsbridge.data.RelaySettings
+import io.github.smsbridge.network.FeishuCards
 import okhttp3.*
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
@@ -53,18 +54,18 @@ internal class FeishuDirectApi(
         path.forEach { url.addPathSegment(it) }
         params.forEach { (name, value) -> url.addQueryParameter(name, value) }
         val request = Request.Builder().url(url.build()).header("Authorization", "Bearer ${prepare(config)}")
-            .header("User-Agent", "SmsBridge-Android/1.4.0").build()
+            .header("User-Agent", "SmsBridge-Android/1.5.0").build()
         return try { exchange(request, 1_048_576).getJSONObject("data") }
         catch (error: Exception) { invalidateToken(); throw error }
     }
 
     fun send(config: RelaySettings, actor: String, text: String, uuid: String, stillAllowed: () -> Boolean) {
-        require(AccessPolicy.validOpenId(actor) && text.toByteArray().size < 20_000)
+        require(AccessPolicy.validOpenId(actor))
         val token = prepare(config)
         check(stillAllowed()) { "配置或授权已变化，稍后重新检查" }
         try {
             post("$base/open-apis/im/v1/messages?receive_id_type=open_id", JSONObject()
-                .put("receive_id", actor).put("msg_type", "text").put("content", JSONObject().put("text", text).toString())
+                .put("receive_id", actor).put("msg_type", "interactive").put("content", FeishuCards.bounded(text).toString())
                 .put("uuid", uuid), token)
         } catch (error: Exception) {
             synchronized(this) { validUntil = 0 } // Expired/revoked tokens refresh before the next authorized retry.
@@ -73,7 +74,7 @@ internal class FeishuDirectApi(
     }
     private fun post(url: String, json: JSONObject, token: String? = null): JSONObject {
         val request = Request.Builder().url(url).post(json.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-            .header("User-Agent", "SmsBridge-Android/1.4.0").apply { token?.let { header("Authorization", "Bearer $it") } }.build()
+            .header("User-Agent", "SmsBridge-Android/1.5.0").apply { token?.let { header("Authorization", "Bearer $it") } }.build()
         return exchange(request)
     }
     private fun exchange(request: Request, maxBytes: Long = 65_536): JSONObject {

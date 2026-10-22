@@ -1,5 +1,7 @@
 package io.github.smsbridge.data
 
+import androidx.room.withTransaction
+import io.github.smsbridge.notify.NoticePolicy
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import android.Manifest
@@ -13,7 +15,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-class MessageRepository(private val context: Context, val dao: MessageDao, private val settings: SettingsStore, private val routingLock: Mutex) {
+class MessageRepository(private val context: Context, private val database: MessageDatabase, private val settings: SettingsStore, private val routingLock: Mutex) {
+    val dao get() = database.messages()
     suspend fun receive(sender: String, body: String, time: Long, sim: Int): Unit = routingLock.withLock {
         val config = settings.current
         if (!config.monitoring || config.storageError) return@withLock
@@ -24,7 +27,14 @@ class MessageRepository(private val context: Context, val dao: MessageDao, priva
             else -> DeliveryState.ARCHIVED
         }
         val record = SmsRecord(RelayRules.fingerprint(sender, body, time, sim), sender, body, System.currentTimeMillis(), sim, status = state)
-        dao.insert(record.copy(payload = payload(record, config), destinationHash = RelayRules.hash(config.webhook)))
+        database.withTransaction {
+            val inserted = dao.insert(record.copy(payload = payload(record, config), destinationHash = RelayRules.hash(config.webhook)))
+            if (inserted != -1L && config.notifyAdmins && NoticePolicy.active(config)) {
+                NoticePolicy.administrators(config).forEach { user ->
+                    database.notices().insert(NoticePolicy.notice(config, "sms", record.id, user.openId, record.receivedAt))
+                }
+            }
+        }
         Unit
     }
 

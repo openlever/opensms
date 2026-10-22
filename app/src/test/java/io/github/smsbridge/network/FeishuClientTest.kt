@@ -14,9 +14,9 @@ class FeishuClientTest {
 
     @Test fun signedPayloadUsesSecondsAndEscapesText() {
         val json = JSONObject(FeishuClient.createBody(config, "含引号\"和换行\n", 1599360473))
-        assertEquals("text", json.getString("msg_type"))
+        assertEquals("interactive", json.getString("msg_type"))
         assertEquals("1599360473", json.getString("timestamp"))
-        assertEquals("含引号\"和换行\n", json.getJSONObject("content").getString("text"))
+        assertTrue(json.getJSONObject("card").toString().contains("含引号"))
         assertTrue(json.has("sign"))
         assertFalse(JSONObject(FeishuClient.createBody(config.copy(secret = ""), "test", 1)).has("sign"))
     }
@@ -48,7 +48,7 @@ class FeishuClientTest {
             assertEquals(1, server.requestCount)
             val request = server.takeRequest()
             assertEquals("POST", request.method)
-            assertEquals("hello", JSONObject(request.body.readUtf8()).getJSONObject("content").getString("text"))
+            assertTrue(JSONObject(request.body.readUtf8()).getJSONObject("card").toString().contains("hello"))
         }
     }
 }

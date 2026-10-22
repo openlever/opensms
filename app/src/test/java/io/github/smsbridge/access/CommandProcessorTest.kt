@@ -22,6 +22,12 @@ class CommandProcessorTest {
         return processor.execute(RemoteCommand(id, actor, kind, argument, at))
     }
 
+    @Test fun phoneSmsCommandsAreAlwaysAdminOnly() = runTest {
+        for (kind in listOf("send", "confirm", "cancel", "sendstatus")) {
+            assertTrue(execute(normal.openId, kind).contains("权限不足"))
+            assertTrue(execute(restricted.openId, kind).contains("权限不足"))
+        }
+    }
     @Test fun allAssignedRolesCanTestAndRetryOnlyTheirVisibleRows() = runTest {
         for (user in config.users) assertTrue(execute(user.openId, "test").contains("连接测试成功"))
         val sixth = data.rows[5]
