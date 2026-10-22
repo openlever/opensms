@@ -35,7 +35,7 @@ class CommandProcessor(
         if (command.kind in setOf("history", "delete", "monitor") && !admin) return "权限不足：此功能仅限管理员。"
         val visible = lazySuspend { AccessPolicy.visible(grant, data.recent(now - AccessPolicy.WINDOW_MILLIS, now), now) }
         return when (command.kind) {
-            "test" -> "连接测试成功：飞书 → 服务端 → 安卓设备 → 飞书。\n当前角色：${grant.role.label}"
+            "test" -> "连接测试成功：飞书 → 安卓设备直连 → 飞书。\n当前角色：${grant.role.label}"
             "status" -> if (admin) {
                 val stats = data.stats()
                 "角色：管理员\n短信监听：${if (current.monitoring) "开启" else "关闭"}\n归档：${stats.total}，历史转发失败：${stats.failed}\n用户授权：${current.users.count { it.enabled }} 人"

@@ -31,25 +31,14 @@ class BotAccessService : Service() {
         val open = PendingIntent.getActivity(this, 10, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 11, Intent(this, BotAccessService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(this, "feishu-access").setSmallIcon(R.drawable.ic_bridge)
-            .setContentTitle("飞书用户权限服务运行中").setContentText("按已分配角色响应私聊查询 · 点击管理")
+            .setContentTitle("飞书机器人直连运行中").setContentText("按已分配角色响应私聊查询 · 点击管理")
             .setOngoing(true).setSilent(true).setContentIntent(open).addAction(android.R.drawable.ic_media_pause, "停止服务", stop).build()
         ServiceCompat.startForeground(this, 1002, notification,
             if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
         if (connection?.isActive != true) connection = scope.launch {
-            var retry = 5_000L
-            while (isActive) {
-                if (!app.settings.current.bridgeEnabled || !app.settings.current.accessControlEnabled) { stopSelf(); break }
-                try {
-                    app.bridge.sync()
-                    mutableState.value = "权限服务已连接，等待飞书私聊命令"
-                    retry = 5_000L
-                    delay(3_000)
-                } catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) {
-                    mutableState.value = "连接暂不可用，${retry / 1000}秒后重试；可点击测试检查配置"
-                    delay(retry); retry = (retry * 2).coerceAtMost(60_000)
-                }
-            }
+            try { app.bridge.run { mutableState.value = it } }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { mutableState.value = "直连已停止，请在应用内恢复连接"; stopSelf() }
         }
         return START_STICKY
     }

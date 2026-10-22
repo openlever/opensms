@@ -96,18 +96,19 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
     fun saveBridge(config: RelaySettings) = action {
         BridgeSession.validateConfig(config)
         var identityChanged = false
+        var reconnect = false
         withContext(Dispatchers.IO) {
             app.settings.update {
-                identityChanged = (it.bridgeAppId.isNotEmpty() && it.bridgeAppId != config.bridgeAppId) ||
-                    (it.bridgeTenant.isNotEmpty() && it.bridgeTenant != config.bridgeTenant)
-                it.copy(bridgeUrl = config.bridgeUrl.trimEnd('/'), bridgeToken = config.bridgeToken,
+                identityChanged = it.bridgeAppId != config.bridgeAppId || it.bridgeTenant != config.bridgeTenant
+                reconnect = identityChanged || it.botAppSecret != config.botAppSecret
+                it.copy(botAppSecret = config.botAppSecret,
                     bridgeAppId = config.bridgeAppId, bridgeTenant = config.bridgeTenant,
                     users = if (identityChanged) emptyList() else it.users,
-                    bridgeEnabled = if (identityChanged) false else it.bridgeEnabled)
+                    bridgeEnabled = if (reconnect) false else it.bridgeEnabled)
             }
         }
-        if (identityChanged) app.stopService(Intent(app, BotAccessService::class.java))
-        events.send(if (identityChanged) "应用或租户已变更，旧授权已清空，请重新添加管理员" else "配对配置已加密保存")
+        if (reconnect) app.stopService(Intent(app, BotAccessService::class.java))
+        events.send(if (identityChanged) "应用或租户已保存，旧授权已清空；请添加用户后开启直连" else "应用凭据已加密保存；如有变更请恢复连接")
     }
 
     fun saveGrant(grant: FeishuUserGrant) = action {
@@ -138,7 +139,6 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
             val config = settings.value
             require(config.accessControlEnabled && !config.storageError) { "请先开启权限模式并恢复有效配置" }
             BridgeSession.validateConfig(config)
-            require(config.users.any { it.enabled && it.role == FeishuRole.ADMIN }) { "请至少添加一位管理员" }
         }
         withContext(Dispatchers.IO) { app.settings.update { it.copy(bridgeEnabled = enabled) } }
         if (enabled) {

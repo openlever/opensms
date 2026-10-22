@@ -80,6 +80,10 @@ data class CommandReceipt(
     val createdAt: Long,
     val state: String = "received",
     val outcome: String = "",
+    @ColumnInfo(defaultValue = "''") val originAppId: String = "",
+    @ColumnInfo(defaultValue = "''") val tenantKey: String = "",
+    @ColumnInfo(defaultValue = "0") val attempts: Int = 0,
+    @ColumnInfo(defaultValue = "0") val nextAttemptAt: Long = 0,
 )
 
 @Dao
@@ -88,14 +92,28 @@ interface CommandDao {
     @Query("SELECT * FROM command_receipts WHERE requestId = :id") suspend fun get(id: String): CommandReceipt?
     @Query("UPDATE command_receipts SET state = :state, outcome = :outcome WHERE requestId = :id")
     suspend fun update(id: String, state: String, outcome: String)
+    @Query("SELECT * FROM command_receipts WHERE originAppId = :appId AND state IN ('received','executing','executed') AND attempts < 8 AND nextAttemptAt <= :now AND createdAt >= :since ORDER BY createdAt LIMIT 10")
+    suspend fun pending(appId: String, now: Long, since: Long): List<CommandReceipt>
+    @Query("UPDATE command_receipts SET attempts = attempts + 1, nextAttemptAt = :retryAt WHERE requestId = :id")
+    suspend fun attempted(id: String, retryAt: Long)
+    @Query("SELECT count(*) FROM command_receipts WHERE actorId = :actor AND createdAt >= :since")
+    suspend fun recentCount(actor: String, since: Long): Int
     @Query("DELETE FROM command_receipts WHERE createdAt < :cutoff") suspend fun prune(cutoff: Long)
 }
 
-@Database(entities = [SmsRecord::class, CommandReceipt::class], version = 2, exportSchema = true)
+@Database(entities = [SmsRecord::class, CommandReceipt::class], version = 3, exportSchema = true)
 abstract class MessageDatabase : RoomDatabase() {
     abstract fun messages(): MessageDao
     abstract fun commands(): CommandDao
     companion object {
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE command_receipts ADD COLUMN originAppId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE command_receipts ADD COLUMN tenantKey TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE command_receipts ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE command_receipts ADD COLUMN nextAttemptAt INTEGER NOT NULL DEFAULT 0")
+            }
+        }
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS `command_receipts` (`requestId` TEXT NOT NULL, `actorId` TEXT NOT NULL, `kind` TEXT NOT NULL, `argument` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `state` TEXT NOT NULL, `outcome` TEXT NOT NULL, PRIMARY KEY(`requestId`))")

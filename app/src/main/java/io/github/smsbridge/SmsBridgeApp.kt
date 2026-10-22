@@ -13,7 +13,7 @@ class SmsBridgeApp : Application() {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val settings by lazy { SettingsStore(this) }
     val database by lazy { Room.databaseBuilder(this, MessageDatabase::class.java, "sms_bridge.db")
-        .addMigrations(MessageDatabase.MIGRATION_1_2).build() }
+        .addMigrations(MessageDatabase.MIGRATION_1_2, MessageDatabase.MIGRATION_2_3).build() }
     val repository by lazy { MessageRepository(this, database.messages(), settings) }
     val feishu by lazy { FeishuClient() }
     val bridge by lazy { io.github.smsbridge.access.BridgeSession(this) }
