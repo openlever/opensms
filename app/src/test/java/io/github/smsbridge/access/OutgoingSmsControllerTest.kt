@@ -94,8 +94,13 @@ class OutgoingSmsControllerTest {
     }
     @Test fun ordinaryUsersAndInvalidDestinationsCannotCreateDrafts() = runTest {
         assertTrue(execute("send", "13800000000 hello", actor = "ou_other0001").contains("权限不足"))
-        try { execute("send", "10086 hello"); fail() } catch (_: IllegalArgumentException) { }
+        try { execute("send", "12 hello"); fail() } catch (_: IllegalArgumentException) { }
         assertTrue(rows.isEmpty()); assertEquals(0, sent)
+    }
+    @Test fun serviceShortCodesAlsoRequireExplicitConfirmation() = runTest {
+        assertTrue(execute("send", "10086 test").contains("/confirm $code"))
+        assertEquals("10086", rows.getValue(code).recipient); assertEquals(0, sent)
+        execute("confirm"); assertEquals(1, sent)
     }
     @Test fun permissionChangesDuringPreparationPreventDraftCreation() = runTest {
         revokeDuringPreparation = true

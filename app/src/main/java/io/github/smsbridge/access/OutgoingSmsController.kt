@@ -40,7 +40,7 @@ class OutgoingSmsController(
             val parts = command.argument.trim().split(Regex("\\s+"), limit = 2)
             val recipient = parts.firstOrNull().orEmpty()
             val body = parts.getOrElse(1) { "" }
-            require(Regex("\\+?[1-9][0-9]{6,14}").matches(recipient)) { "用法：/send 手机号码 正文；号码为7–15位数字，可带+国际区号。" }
+            require(Regex("(?:\\+[1-9][0-9]{6,14}|[0-9]{3,15})").matches(recipient)) { "用法：/send 号码 正文；支持3–15位号码或服务短号，国际号码使用+区号。" }
             require(body.isNotBlank() && body.length <= 1000 && body.none { it.isISOControl() && it != '\n' && it != '\r' && it != '\t' }) { "短信正文需为1–1000字，无控制字符。" }
             val prepared = phone.prepare(recipient, body)
             check(config() == current) { "配置或权限已变化，请重新发送命令。" }
