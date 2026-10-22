@@ -10,6 +10,7 @@ import io.github.smsbridge.core.RelayRules
 import io.github.smsbridge.data.*
 import io.github.smsbridge.sms.MonitorService
 import io.github.smsbridge.work.DeliveryScheduler
+import io.github.smsbridge.access.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
@@ -21,6 +22,7 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
     val query = MutableStateFlow("")
     val filter = MutableStateFlow("")
     val busy = MutableStateFlow(false)
+    val bridgeState = BotAccessService.state
     val stats = app.database.messages().stats().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MessageStats())
     val messages = combine(query, filter) { q, f -> q to f }.flatMapLatest { (q, f) -> app.database.messages().observe(q, f) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -53,7 +55,9 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
         require(config.prefix.length <= 100 && config.deviceLabel.length <= 100) { "前缀和设备名称最多 100 字" }
         require(config.secret.length <= 512 && config.senderRule.length <= 200 && config.bodyRule.length <= 200) { "配置内容过长" }
         withContext(Dispatchers.IO) {
-            app.settings.save(config.copy(monitoring = app.settings.current.monitoring))
+            app.settings.update { latest -> latest.copy(autoForward = config.autoForward, webhook = config.webhook,
+                secret = config.secret, prefix = config.prefix, deviceLabel = config.deviceLabel, senderRule = config.senderRule,
+                bodyRule = config.bodyRule, redactCodes = config.redactCodes) }
         }
         DeliveryScheduler.enqueue(app)
         events.send("设置已保存")
@@ -88,4 +92,63 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
         else events.send("记录状态已变化，请刷新查看")
     }
     fun resumeQueue() { DeliveryScheduler.enqueue(app) }
+
+    fun saveBridge(config: RelaySettings) = action {
+        BridgeSession.validateConfig(config)
+        var identityChanged = false
+        withContext(Dispatchers.IO) {
+            app.settings.update {
+                identityChanged = (it.bridgeAppId.isNotEmpty() && it.bridgeAppId != config.bridgeAppId) ||
+                    (it.bridgeTenant.isNotEmpty() && it.bridgeTenant != config.bridgeTenant)
+                it.copy(bridgeUrl = config.bridgeUrl.trimEnd('/'), bridgeToken = config.bridgeToken,
+                    bridgeAppId = config.bridgeAppId, bridgeTenant = config.bridgeTenant,
+                    users = if (identityChanged) emptyList() else it.users,
+                    bridgeEnabled = if (identityChanged) false else it.bridgeEnabled)
+            }
+        }
+        if (identityChanged) app.stopService(Intent(app, BotAccessService::class.java))
+        events.send(if (identityChanged) "应用或租户已变更，旧授权已清空，请重新添加管理员" else "配对配置已加密保存")
+    }
+
+    fun saveGrant(grant: FeishuUserGrant) = action {
+        AccessPolicy.validate(grant)
+        withContext(Dispatchers.IO) {
+            app.settings.update { latest ->
+                val users = latest.users.filterNot { it.openId == grant.openId } + grant
+                require(users.size <= 200) { "最多配置200位用户" }
+                latest.copy(users = users)
+            }
+        }
+        events.send("用户角色已保存，后续查询与重试立即采用新权限")
+    }
+
+    fun removeGrant(openId: String) = action {
+        withContext(Dispatchers.IO) { app.settings.update { it.copy(users = it.users.filterNot { user -> user.openId == openId }) } }
+        events.send("已撤销该用户授权")
+    }
+
+    fun setAccessMode(enabled: Boolean) = action {
+        withContext(Dispatchers.IO) { app.settings.update { it.copy(accessControlEnabled = enabled, bridgeEnabled = if (enabled) it.bridgeEnabled else false) } }
+        if (!enabled) app.stopService(Intent(app, BotAccessService::class.java))
+        events.send(if (enabled) "权限模式已开启，旧群正文转发已暂停" else "权限模式已关闭，原群转发按已保存规则恢复")
+    }
+
+    fun setBridgeEnabled(enabled: Boolean) = action {
+        if (enabled) {
+            val config = settings.value
+            require(config.accessControlEnabled && !config.storageError) { "请先开启权限模式并恢复有效配置" }
+            BridgeSession.validateConfig(config)
+            require(config.users.any { it.enabled && it.role == FeishuRole.ADMIN }) { "请至少添加一位管理员" }
+        }
+        withContext(Dispatchers.IO) { app.settings.update { it.copy(bridgeEnabled = enabled) } }
+        if (enabled) {
+            try { ContextCompat.startForegroundService(app, Intent(app, BotAccessService::class.java)) }
+            catch (_: Exception) {
+                withContext(Dispatchers.IO) { app.settings.update { it.copy(bridgeEnabled = false) } }
+                error("系统限制了权限服务启动，请在手机前台重试")
+            }
+        } else app.stopService(Intent(app, BotAccessService::class.java))
+    }
+
+    fun testBridge() = action { events.send(app.bridge.test()) }
 }

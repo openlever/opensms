@@ -17,15 +17,16 @@ class MessageRepository(private val context: Context, val dao: MessageDao, priva
         val allowed = RelayRules.matches(sender, body, config.senderRule, config.bodyRule)
         val state = when {
             !allowed -> DeliveryState.FILTERED
-            config.autoForward && RelayRules.validWebhook(config.webhook) -> DeliveryState.PENDING
+            !config.accessControlEnabled && config.autoForward && RelayRules.validWebhook(config.webhook) -> DeliveryState.PENDING
             else -> DeliveryState.ARCHIVED
         }
-        val record = SmsRecord(RelayRules.fingerprint(sender, body, time, sim), sender, body, time, sim, status = state)
+        val record = SmsRecord(RelayRules.fingerprint(sender, body, time, sim), sender, body, System.currentTimeMillis(), sim, status = state)
         dao.insert(record.copy(payload = payload(record, config), destinationHash = RelayRules.hash(config.webhook)))
     }
 
     suspend fun retry(id: String): Boolean {
         val config = settings.current
+        require(!config.accessControlEnabled) { "权限模式下请在机器人私聊使用 /retry，避免向整个群公开短信" }
         require(config.monitoring && config.autoForward) { "请先开启监听和自动转发" }
         require(RelayRules.validWebhook(config.webhook)) { "请先保存有效的机器人地址" }
         val record = dao.get(id) ?: return false

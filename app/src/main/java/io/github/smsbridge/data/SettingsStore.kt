@@ -7,6 +7,9 @@ import android.util.Base64
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
+import org.json.JSONArray
+import io.github.smsbridge.access.FeishuRole
+import io.github.smsbridge.access.FeishuUserGrant
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -24,6 +27,13 @@ data class RelaySettings(
     val bodyRule: String = "",
     val redactCodes: Boolean = true,
     val storageError: Boolean = false,
+    val accessControlEnabled: Boolean = true,
+    val bridgeEnabled: Boolean = false,
+    val bridgeUrl: String = "",
+    val bridgeToken: String = "",
+    val bridgeAppId: String = "",
+    val bridgeTenant: String = "",
+    val users: List<FeishuUserGrant> = emptyList(),
 )
 
 class SettingsStore(context: Context) {
@@ -44,6 +54,13 @@ class SettingsStore(context: Context) {
             put("prefix", clean.prefix); put("deviceLabel", clean.deviceLabel)
             put("senderRule", clean.senderRule); put("bodyRule", clean.bodyRule)
             put("redactCodes", clean.redactCodes)
+            put("accessControlEnabled", clean.accessControlEnabled); put("bridgeEnabled", clean.bridgeEnabled)
+            put("bridgeUrl", clean.bridgeUrl); put("bridgeToken", clean.bridgeToken)
+            put("bridgeAppId", clean.bridgeAppId); put("bridgeTenant", clean.bridgeTenant)
+            put("users", JSONArray().apply { clean.users.forEach { user -> put(JSONObject().apply {
+                put("openId", user.openId); put("name", user.name); put("role", user.role.name)
+                put("titlePattern", user.titlePattern); put("bodyPattern", user.bodyPattern); put("enabled", user.enabled)
+            }) } })
         }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
@@ -65,6 +82,15 @@ class SettingsStore(context: Context) {
                 prefix = json.optString("prefix", "短信桥"), deviceLabel = json.optString("deviceLabel", "我的安卓设备"),
                 senderRule = json.optString("senderRule"), bodyRule = json.optString("bodyRule"),
                 redactCodes = json.optBoolean("redactCodes", true),
+                accessControlEnabled = json.optBoolean("accessControlEnabled", true),
+                bridgeEnabled = json.optBoolean("bridgeEnabled", false), bridgeUrl = json.optString("bridgeUrl"),
+                bridgeToken = json.optString("bridgeToken"), bridgeAppId = json.optString("bridgeAppId"),
+                bridgeTenant = json.optString("bridgeTenant"),
+                users = (json.optJSONArray("users") ?: JSONArray()).let { rows -> (0 until rows.length()).map { index ->
+                    val user = rows.getJSONObject(index)
+                    FeishuUserGrant(user.getString("openId"), user.optString("name"), FeishuRole.valueOf(user.getString("role")),
+                        user.optString("titlePattern"), user.optString("bodyPattern"), user.optBoolean("enabled", true))
+                } },
             )
         }.getOrElse { RelaySettings(storageError = true) }
     }

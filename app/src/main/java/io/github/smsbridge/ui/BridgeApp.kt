@@ -36,6 +36,7 @@ private data class Destination(val title: String, val icon: ImageVector)
 private val destinations = listOf(
     Destination("概览", Icons.Outlined.Dashboard), Destination("短信", Icons.Outlined.Sms),
     Destination("机器人", Icons.Outlined.SmartToy), Destination("设置", Icons.Outlined.Settings),
+    Destination("权限", Icons.Outlined.AdminPanelSettings),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,13 +86,16 @@ fun BridgeApp(
                 2 -> BotSettings(config, busy, model::save, model::testConnection)
                 3 -> Preferences(config, busy, smsGranted, notificationsGranted, toggle, model::save,
                     onAppSettings, onBatterySettings, { importConfirm = true }, model::resumeQueue)
+                4 -> FeishuAccessScreen(model)
             }
         }
     }
     if (consent) AlertDialog(
         onDismissRequest = { consent = false }, icon = { Icon(Icons.Outlined.PrivacyTip, null) },
         title = { Text("开启短信监听") },
-        text = { Text(if (config.autoForward && RelayRules.validWebhook(config.webhook))
+        text = { Text(if (config.accessControlEnabled)
+            "新短信将保存在本机。飞书权限模式下，已授权用户可通过机器人私聊在各自角色范围内查询；不会通过旧 Webhook 向整群发送正文。"
+            else if (config.autoForward && RelayRules.validWebhook(config.webhook))
             "新收到的短信会保存在本机，并按已保存规则转发到机器人所在群。群内成员可看到转发内容；当前${if (config.redactCodes) "已开启" else "未开启"}数字脱敏。你可以随时停止。"
             else "新收到的短信将保存在本应用的本地归档中。保存有效机器人地址并开启自动转发后，新短信将按规则发送到该群。") },
         confirmButton = { TextButton(enabled = !busy, onClick = { consent = false; onEnable() }) { Text("同意并开启") } },
@@ -110,7 +114,7 @@ fun BridgeApp(
     )
     selectedId?.let { id ->
         val record = messages.firstOrNull { it.id == id }
-        if (record != null) MessageDetail(record, busy, { selectedId = null },
+        if (record != null) MessageDetail(record, busy, !config.accessControlEnabled, { selectedId = null },
             { model.delete(id); selectedId = null }, { model.retry(id); selectedId = null })
         else LaunchedEffect(id) { selectedId = null }
     }
@@ -140,6 +144,7 @@ private fun Overview(config: RelaySettings, stats: MessageStats, granted: Boolea
                 Text(when {
                     !granted -> "首次开启需要你的短信授权。"
                     !config.monitoring -> "开启后自动归档新短信，按你的规则转发。"
+                    config.accessControlEnabled -> "新短信仅本地归档，飞书用户按分配的角色私聊查询。"
                     !config.autoForward -> "当前只归档，自动转发已暂停。"
                     !RelayRules.validWebhook(config.webhook) -> "已在本机归档，配置机器人即可转发新短信。"
                     else -> "按已保存的规则处理新短信。网络恢复后将继续发送。"
@@ -156,6 +161,7 @@ private fun Overview(config: RelaySettings, stats: MessageStats, granted: Boolea
             Metric("待处理", stats.pending + stats.failed, Modifier.weight(1f))
         }
         SectionCard("连接检查", Icons.Outlined.FactCheck) {
+            if (config.accessControlEnabled) Text("飞书用户授权与应用机器人连接请在「权限」页配置。旧群 Webhook 正文转发已暂停。", style = MaterialTheme.typography.bodySmall)
             StatusLine("接收短信权限", if (granted) "已授权" else "待授权", granted)
             StatusLine("飞书机器人", if (RelayRules.validWebhook(config.webhook)) "已配置" else "待配置", RelayRules.validWebhook(config.webhook))
             StatusLine("数字脱敏", if (config.redactCodes) "已开启" else "已关闭", config.redactCodes)
@@ -229,6 +235,7 @@ private fun BotSettings(config: RelaySettings, busy: Boolean, save: (RelaySettin
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)) {
         PageTitle("连接飞书机器人", "把每条重要消息，送到指定群组。")
+        if (config.accessControlEnabled) Notice("这是旧版群 Webhook 设置。权限模式下不会向整群发送短信正文；请在「权限」页配置应用机器人。此处连接测试仍只发送不含短信的测试文本。")
         Notice("在目标群中添加「自定义机器人」，复制 Webhook 并粘贴到下方。每个地址对应该机器人所在的一个群。")
         SectionCard("机器人连接", Icons.Outlined.SmartToy) {
             OutlinedTextField(draft.webhook, { draft = draft.copy(webhook = it.trim()) }, label = { Text("Webhook 地址") },
@@ -261,7 +268,7 @@ private fun Preferences(config: RelaySettings, busy: Boolean, granted: Boolean, 
         PageTitle("按你的方式工作", "规则、权限与后台运行状态。")
         SectionCard("监听与转发", Icons.Outlined.Tune) {
             ToggleRow("短信监听", "保存新收到的短信，开启时会请求授权", config.monitoring, !busy, toggle)
-            ToggleRow("自动转发", "关闭后暂停队列，仅归档新短信", draft.autoForward, !busy) { draft = draft.copy(autoForward = it) }
+            ToggleRow("旧群自动转发", "仅在关闭飞书权限模式后生效", draft.autoForward, !busy) { draft = draft.copy(autoForward = it) }
             ToggleRow("隐藏 4–8 位数字", "发送前替换独立数字串；可能包含金额等非验证码", draft.redactCodes, !busy) { draft = draft.copy(redactCodes = it) }
             Field("发送者包含（可选）", draft.senderRule) { draft = draft.copy(senderRule = it.take(200)) }
             Field("正文包含（可选）", draft.bodyRule) { draft = draft.copy(bodyRule = it.take(200)) }
@@ -292,7 +299,7 @@ private fun Preferences(config: RelaySettings, busy: Boolean, granted: Boolean, 
 }
 
 @Composable
-private fun MessageDetail(record: SmsRecord, busy: Boolean, dismiss: () -> Unit, delete: () -> Unit, retry: () -> Unit) {
+private fun MessageDetail(record: SmsRecord, busy: Boolean, allowGroupForward: Boolean, dismiss: () -> Unit, delete: () -> Unit, retry: () -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmSend by remember { mutableStateOf(false) }
     AlertDialog(onDismissRequest = dismiss, title = { Text(record.sender.ifBlank { "短信详情" }) },
@@ -309,8 +316,9 @@ private fun MessageDetail(record: SmsRecord, busy: Boolean, dismiss: () -> Unit,
                     Text("转发内容预览", style = MaterialTheme.typography.labelLarge)
                     SelectionContainer { Text(record.payload, style = MaterialTheme.typography.bodySmall) }
                 }
-                TextButton(enabled = !busy && record.status !in setOf(DeliveryState.SENDING, DeliveryState.SENT, DeliveryState.PENDING),
+                if (allowGroupForward) TextButton(enabled = !busy && record.status !in setOf(DeliveryState.SENDING, DeliveryState.SENT, DeliveryState.PENDING),
                     onClick = { confirmSend = true }) { Text("按当前配置发送 / 重试") }
+                else Text("权限模式下，请在机器人私聊发送 /retry ${record.id.take(12)}；系统将重新核对请求人的权限。", style = MaterialTheme.typography.bodySmall)
                 TextButton(enabled = !busy && record.status != DeliveryState.SENDING, onClick = { confirmDelete = true }) {
                     Text("删除本地副本", color = MaterialTheme.colorScheme.error)
                 }

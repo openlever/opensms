@@ -2,6 +2,8 @@ package io.github.smsbridge.data
 
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 object DeliveryState {
     const val PENDING = "pending"
@@ -60,7 +62,45 @@ interface MessageDao {
     suspend fun markRead(id: String)
     @Query("DELETE FROM messages WHERE id = :id AND status != 'sending'")
     suspend fun delete(id: String)
+
+    @Query("SELECT * FROM messages WHERE receivedAt >= :since AND receivedAt <= :now ORDER BY receivedAt DESC, id ASC")
+    suspend fun recent(since: Long, now: Long): List<SmsRecord>
+    @Query("SELECT * FROM messages WHERE (:query = '' OR instr(lower(sender), lower(:query)) > 0 OR instr(lower(body), lower(:query)) > 0) ORDER BY receivedAt DESC, id ASC LIMIT :limit OFFSET :offset")
+    suspend fun history(query: String, limit: Int, offset: Int): List<SmsRecord>
+    @Query("SELECT * FROM messages WHERE id LIKE :prefix || '%' LIMIT 2")
+    suspend fun findByPrefix(prefix: String): List<SmsRecord>
 }
 
-@Database(entities = [SmsRecord::class], version = 1, exportSchema = true)
-abstract class MessageDatabase : RoomDatabase() { abstract fun messages(): MessageDao }
+@Entity(tableName = "command_receipts", indices = [Index("createdAt")])
+data class CommandReceipt(
+    @PrimaryKey val requestId: String,
+    val actorId: String,
+    val kind: String,
+    val argument: String,
+    val createdAt: Long,
+    val state: String = "received",
+    val outcome: String = "",
+)
+
+@Dao
+interface CommandDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insert(value: CommandReceipt): Long
+    @Query("SELECT * FROM command_receipts WHERE requestId = :id") suspend fun get(id: String): CommandReceipt?
+    @Query("UPDATE command_receipts SET state = :state, outcome = :outcome WHERE requestId = :id")
+    suspend fun update(id: String, state: String, outcome: String)
+    @Query("DELETE FROM command_receipts WHERE createdAt < :cutoff") suspend fun prune(cutoff: Long)
+}
+
+@Database(entities = [SmsRecord::class, CommandReceipt::class], version = 2, exportSchema = true)
+abstract class MessageDatabase : RoomDatabase() {
+    abstract fun messages(): MessageDao
+    abstract fun commands(): CommandDao
+    companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `command_receipts` (`requestId` TEXT NOT NULL, `actorId` TEXT NOT NULL, `kind` TEXT NOT NULL, `argument` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `state` TEXT NOT NULL, `outcome` TEXT NOT NULL, PRIMARY KEY(`requestId`))")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_command_receipts_createdAt` ON `command_receipts` (`createdAt`)")
+            }
+        }
+    }
+}

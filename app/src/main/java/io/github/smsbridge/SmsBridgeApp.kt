@@ -12,9 +12,11 @@ import kotlinx.coroutines.SupervisorJob
 class SmsBridgeApp : Application() {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val settings by lazy { SettingsStore(this) }
-    val database by lazy { Room.databaseBuilder(this, MessageDatabase::class.java, "sms_bridge.db").build() }
+    val database by lazy { Room.databaseBuilder(this, MessageDatabase::class.java, "sms_bridge.db")
+        .addMigrations(MessageDatabase.MIGRATION_1_2).build() }
     val repository by lazy { MessageRepository(this, database.messages(), settings) }
     val feishu by lazy { FeishuClient() }
+    val bridge by lazy { io.github.smsbridge.access.BridgeSession(this) }
 
     override fun onCreate() {
         super.onCreate()

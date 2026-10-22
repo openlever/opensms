@@ -38,5 +38,9 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-enabled SMS relay monitor with an ongoing notification and explicit stop action; network delivery uses WorkManager." />
         </service>
+        <service android:name=".access.BotAccessService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-enabled private Feishu command channel for role-authorized SMS access; persistent notification and stop action are always provided." />
+        </service>
     </application>
 </manifest>

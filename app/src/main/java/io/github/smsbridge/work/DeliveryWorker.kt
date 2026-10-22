@@ -22,7 +22,7 @@ class DeliveryWorker(context: Context, params: WorkerParameters) : CoroutineWork
             while (processed < 30 && System.currentTimeMillis() < deadline) {
                 currentCoroutineContext().ensureActive()
                 val config = app.settings.current
-                if (!config.monitoring || !config.autoForward || config.storageError || !RelayRules.validWebhook(config.webhook))
+                if (config.accessControlEnabled || !config.monitoring || !config.autoForward || config.storageError || !RelayRules.validWebhook(config.webhook))
                     return Result.success()
                 val record = dao.next(System.currentTimeMillis()) ?: break
                 if (dao.claim(record.id, System.currentTimeMillis()) != 1) continue
