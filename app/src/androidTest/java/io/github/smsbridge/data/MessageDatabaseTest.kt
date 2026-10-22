@@ -42,4 +42,12 @@ class MessageDatabaseTest {
         dao.insert(record("new").copy(receivedAt = 2))
         assertEquals("new", dao.next(100)!!.id)
     }
+
+    @Test fun repeatedInterruptedAttemptsStopAtLimit() = runBlocking {
+        dao.insert(record().copy(attempts = 7))
+        dao.claim("id", 100)
+        dao.recover(101)
+        assertEquals(DeliveryState.FAILED, dao.get("id")!!.status)
+        assertNull(dao.next(1000))
+    }
 }

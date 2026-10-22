@@ -71,7 +71,13 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
         events.send("已归档 $count 条新记录，未自动转发")
     }
 
-    fun markRead(id: String) { viewModelScope.launch { withContext(Dispatchers.IO) { app.database.messages().markRead(id) } } }
+    fun markRead(id: String) {
+        viewModelScope.launch {
+            try { withContext(Dispatchers.IO) { app.database.messages().markRead(id) } }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { events.send("无法更新已读状态，请检查设备存储") }
+        }
+    }
     fun delete(id: String) = action {
         withContext(Dispatchers.IO) { app.database.messages().delete(id) }
         events.send("已删除本地副本；系统短信不受影响")

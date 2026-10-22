@@ -1,6 +1,6 @@
 # 短信桥 · SMS Bridge
 
-Android 原生短信归档与飞书群机器人转发应用，Kotlin / Compose Material 3。最低 Android 10（API 29），compileSdk / targetSdk 36。官方资料、适配边界与设计说明见 [docs](docs/README.md)。
+Android 原生短信归档与飞书群机器人转发应用，Kotlin / Compose Material 3。最低 Android 10（API 29），compileSdk 36.1 / targetSdk 36。官方资料、适配边界与设计说明见 [docs](docs/README.md)。
 
 ## 功能
 
@@ -15,12 +15,12 @@ Android 原生短信归档与飞书群机器人转发应用，Kotlin / Compose M
 
 ## 构建 APK
 
-需要 JDK 17、Android SDK Platform 36、Build Tools 35.0.0 与可访问 Google Maven / Maven Central 的网络。Android Studio 打开当前目录并安装提示的 SDK，或命令行：
+需要 JDK 17、Android SDK Platform 36.1、Build Tools 36.1.0 与可访问 Google Maven / Maven Central 的网络。Android Studio 打开当前目录并安装提示的 SDK，或命令行：
 
 ```sh
 export JAVA_HOME=/path/to/jdk17
 export ANDROID_HOME=/path/to/android-sdk
-sdkmanager "platforms;android-36" "build-tools;35.0.0"
+sdkmanager "platforms;android-36.1" "build-tools;36.1.0"
 ./gradlew testDebugUnitTest lintDebug assembleDebug
 ```
 
@@ -58,6 +58,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - 重启后监听开关和队列保留；常驻通知通过重新进入应用并点击「恢复常驻监听通知」开启。强行停止后必须手动启动应用。开机首次解锁前不处理短信，期间未收到的短信可手动导入。
 - Android 17 对部分 OTP 短信的广播/查询增加三小时延迟；其他版本也可能对含 SMS Retriever hash 的短信特殊处理。不保证全部验证码实时转发，详见 [Android 文档](docs/android.md)。
 - 本应用管理自己的短信副本，不发送短信、不删除或更改系统收件箱，也不提供 MMS / RCS 客户端。
+- 历史导入优先用系统 date_sent 与实时 PDU 时间对齐去重；部分厂商不保存发送时间或订阅 ID 时，历史导入与实时接收的同一条短信仍可能出现两个副本。
 - 自动转发关闭时队列暂停；暂停期间收到的新短信仅归档，恢复后不会自动补发这些归档记录。已开始的网络请求可能继续完成。
 - 更换机器人后旧目标的待发项会失败，防止自动发送到新群；逐条人工确认后才能重新排队。
 - 超时可能发生在飞书已接收后，重试具有至少一次语义，可能重复，汇报包含消息 ID。机器人限流为应用实例内串行节流；同一机器人被其他设备/服务共用时仍可能限流。

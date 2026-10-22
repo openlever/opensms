@@ -38,7 +38,7 @@ class MessageRepository(private val context: Context, val dao: MessageDao, priva
         // Bound each user-requested import; repeated imports are idempotent.
         context.contentResolver.query(
             Telephony.Sms.Inbox.CONTENT_URI,
-            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.SUBSCRIPTION_ID),
+            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.SUBSCRIPTION_ID, Telephony.Sms.DATE_SENT),
             null, null, "${Telephony.Sms.DATE} DESC",
         )?.use { cursor ->
             var count = 0
@@ -48,7 +48,9 @@ class MessageRepository(private val context: Context, val dao: MessageDao, priva
                 val body = cursor.getString(1).orEmpty()
                 val time = cursor.getLong(2)
                 val sim = if (cursor.isNull(3)) -1 else cursor.getInt(3)
-                val record = SmsRecord(RelayRules.fingerprint(sender, body, time, sim), sender, body, time, sim,
+                // Incoming PDU timestamps correspond to date_sent; provider date is local arrival time.
+                val identityTime = cursor.getLong(4).takeIf { it > 0 } ?: time
+                val record = SmsRecord(RelayRules.fingerprint(sender, body, identityTime, sim), sender, body, time, sim,
                     source = "import", isRead = true)
                 if (dao.insert(record) != -1L) inserted++
             }

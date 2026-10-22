@@ -7,7 +7,8 @@ plugins {
 
 android {
     namespace = "io.github.smsbridge"
-    compileSdk = 36
+    compileSdk { version = release(36) { minorApiLevel = 1 } }
+    buildToolsVersion = "36.1.0"
     defaultConfig {
         applicationId = "io.github.smsbridge"
         minSdk = 29

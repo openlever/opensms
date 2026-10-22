@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.compose.runtime.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -52,7 +53,7 @@ class MainActivity : ComponentActivity() {
             BridgeApp(
                 model = model,
                 smsGranted = remember(permissionEpoch) { hasPermission(Manifest.permission.RECEIVE_SMS) },
-                notificationsGranted = remember(permissionEpoch) { Build.VERSION.SDK_INT < 33 || hasPermission(Manifest.permission.POST_NOTIFICATIONS) },
+                notificationsGranted = remember(permissionEpoch) { NotificationManagerCompat.from(this).areNotificationsEnabled() },
                 permissionMessage = permissionMessage,
                 dismissPermissionMessage = { permissionMessage = "" },
                 onEnable = {

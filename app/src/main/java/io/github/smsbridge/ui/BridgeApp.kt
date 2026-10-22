@@ -222,10 +222,10 @@ private fun Messages(records: List<SmsRecord>, total: Int, query: String, filter
 
 @Composable
 private fun BotSettings(config: RelaySettings, busy: Boolean, save: (RelaySettings) -> Unit, test: () -> Unit) {
-    var draft by remember(config) { mutableStateOf(config) }
+    var draft by remember(config.copy(monitoring = false)) { mutableStateOf(config) }
     var visible by remember { mutableStateOf(false) }
     val valid = draft.webhook.isBlank() || RelayRules.validWebhook(draft.webhook)
-    val dirty = draft != config
+    val dirty = draft.copy(monitoring = false) != config.copy(monitoring = false)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)) {
         PageTitle("连接飞书机器人", "把每条重要消息，送到指定群组。")
@@ -255,7 +255,7 @@ private fun BotSettings(config: RelaySettings, busy: Boolean, save: (RelaySettin
 private fun Preferences(config: RelaySettings, busy: Boolean, granted: Boolean, notifications: Boolean,
     toggle: (Boolean) -> Unit, save: (RelaySettings) -> Unit, appSettings: () -> Unit, battery: () -> Unit,
     importHistory: () -> Unit, resume: () -> Unit) {
-    var draft by remember(config) { mutableStateOf(config) }
+    var draft by remember(config.copy(monitoring = false)) { mutableStateOf(config) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)) {
         PageTitle("按你的方式工作", "规则、权限与后台运行状态。")
