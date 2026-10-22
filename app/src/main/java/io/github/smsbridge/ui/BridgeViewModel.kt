@@ -1,0 +1,85 @@
+package io.github.smsbridge.ui
+
+import android.app.Application
+import android.content.Intent
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.smsbridge.SmsBridgeApp
+import io.github.smsbridge.core.RelayRules
+import io.github.smsbridge.data.*
+import io.github.smsbridge.sms.MonitorService
+import io.github.smsbridge.work.DeliveryScheduler
+import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.*
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class BridgeViewModel(application: Application) : AndroidViewModel(application) {
+    private val app = application as SmsBridgeApp
+    val settings = app.settings.flow
+    val query = MutableStateFlow("")
+    val filter = MutableStateFlow("")
+    val busy = MutableStateFlow(false)
+    val stats = app.database.messages().stats().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MessageStats())
+    val messages = combine(query, filter) { q, f -> q to f }.flatMapLatest { (q, f) -> app.database.messages().observe(q, f) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    private val events = Channel<String>(Channel.BUFFERED)
+    val notices = events.receiveAsFlow()
+
+    private fun action(block: suspend () -> Unit) {
+        if (busy.value) return
+        viewModelScope.launch {
+            busy.value = true
+            try { block() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) { events.send(error.message?.take(180) ?: "操作失败，请稍后重试") }
+            finally { busy.value = false }
+        }
+    }
+
+    fun setMonitoring(enabled: Boolean) = action {
+        check(!settings.value.storageError) { "设置无法解密，请先重新保存机器人配置" }
+        withContext(Dispatchers.IO) { app.settings.update { it.copy(monitoring = enabled) } }
+        if (enabled) {
+            try { ContextCompat.startForegroundService(app, Intent(app, MonitorService::class.java)) }
+            catch (_: Exception) { events.send("系统限制了常驻通知，短信广播监听仍已开启；可返回应用后重试") }
+            DeliveryScheduler.enqueue(app)
+        } else { app.stopService(Intent(app, MonitorService::class.java)) }
+    }
+
+    fun save(config: RelaySettings) = action {
+        require(config.webhook.isBlank() || RelayRules.validWebhook(config.webhook)) { "请输入飞书或 Lark 官方 HTTPS Webhook 地址" }
+        require(config.prefix.length <= 100 && config.deviceLabel.length <= 100) { "前缀和设备名称最多 100 字" }
+        require(config.secret.length <= 512 && config.senderRule.length <= 200 && config.bodyRule.length <= 200) { "配置内容过长" }
+        withContext(Dispatchers.IO) {
+            app.settings.save(config.copy(monitoring = app.settings.current.monitoring))
+        }
+        DeliveryScheduler.enqueue(app)
+        events.send("设置已保存")
+    }
+
+    fun testConnection() = action {
+        val config = settings.value
+        require(RelayRules.validWebhook(config.webhook)) { "请先保存有效的机器人地址" }
+        val result = app.feishu.send(config, "${config.prefix.ifBlank { "短信桥" }}\n连接测试成功\n设备：${config.deviceLabel}\n此消息不包含短信内容。")
+        events.send(if (result.success) "测试消息已发送到机器人所在群" else result.description)
+    }
+
+    fun importHistory() = action {
+        val count = withContext(Dispatchers.IO) { app.repository.importInbox() }
+        events.send("已归档 $count 条新记录，未自动转发")
+    }
+
+    fun markRead(id: String) { viewModelScope.launch { withContext(Dispatchers.IO) { app.database.messages().markRead(id) } } }
+    fun delete(id: String) = action {
+        withContext(Dispatchers.IO) { app.database.messages().delete(id) }
+        events.send("已删除本地副本；系统短信不受影响")
+    }
+    fun retry(id: String) = action {
+        val queued = withContext(Dispatchers.IO) { app.repository.retry(id) }
+        if (queued) { DeliveryScheduler.enqueue(app); events.send("已加入发送队列") }
+        else events.send("记录状态已变化，请刷新查看")
+    }
+    fun resumeQueue() { DeliveryScheduler.enqueue(app) }
+}
