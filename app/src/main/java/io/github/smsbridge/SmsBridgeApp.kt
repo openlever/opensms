@@ -1,0 +1,24 @@
+package io.github.smsbridge
+
+import android.app.Application
+import androidx.room.Room
+import io.github.smsbridge.data.*
+import io.github.smsbridge.network.FeishuClient
+import io.github.smsbridge.work.DeliveryScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+class SmsBridgeApp : Application() {
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val settings by lazy { SettingsStore(this) }
+    val database by lazy { Room.databaseBuilder(this, MessageDatabase::class.java, "sms_bridge.db").build() }
+    val repository by lazy { MessageRepository(this, database.messages(), settings) }
+    val feishu by lazy { FeishuClient() }
+
+    override fun onCreate() {
+        super.onCreate()
+        DeliveryScheduler.install(this)
+        DeliveryScheduler.enqueue(this)
+    }
+}

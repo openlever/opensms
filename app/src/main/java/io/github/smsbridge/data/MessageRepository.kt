@@ -1,0 +1,73 @@
+package io.github.smsbridge.data
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.provider.Telephony
+import androidx.core.content.ContextCompat
+import io.github.smsbridge.core.RelayRules
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+class MessageRepository(private val context: Context, val dao: MessageDao, private val settings: SettingsStore) {
+    suspend fun receive(sender: String, body: String, time: Long, sim: Int) {
+        val config = settings.current
+        if (!config.monitoring || config.storageError) return
+        val allowed = RelayRules.matches(sender, body, config.senderRule, config.bodyRule)
+        val state = when {
+            !allowed -> DeliveryState.FILTERED
+            config.autoForward && RelayRules.validWebhook(config.webhook) -> DeliveryState.PENDING
+            else -> DeliveryState.ARCHIVED
+        }
+        val record = SmsRecord(RelayRules.fingerprint(sender, body, time, sim), sender, body, time, sim, status = state)
+        dao.insert(record.copy(payload = payload(record, config), destinationHash = RelayRules.hash(config.webhook)))
+    }
+
+    suspend fun retry(id: String): Boolean {
+        val config = settings.current
+        require(config.monitoring && config.autoForward) { "请先开启监听和自动转发" }
+        require(RelayRules.validWebhook(config.webhook)) { "请先保存有效的机器人地址" }
+        val record = dao.get(id) ?: return false
+        return dao.retry(id, payload(record, config), RelayRules.hash(config.webhook)) > 0
+    }
+
+    suspend fun importInbox(): Int {
+        check(ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) { "尚未授予读取历史短信权限" }
+        var inserted = 0
+        // Bound each user-requested import; repeated imports are idempotent.
+        context.contentResolver.query(
+            Telephony.Sms.Inbox.CONTENT_URI,
+            arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.SUBSCRIPTION_ID),
+            null, null, "${Telephony.Sms.DATE} DESC",
+        )?.use { cursor ->
+            var count = 0
+            while (count < 1000 && cursor.moveToNext()) {
+                count++
+                val sender = cursor.getString(0).orEmpty()
+                val body = cursor.getString(1).orEmpty()
+                val time = cursor.getLong(2)
+                val sim = if (cursor.isNull(3)) -1 else cursor.getInt(3)
+                val record = SmsRecord(RelayRules.fingerprint(sender, body, time, sim), sender, body, time, sim,
+                    source = "import", isRead = true)
+                if (dao.insert(record) != -1L) inserted++
+            }
+        } ?: error("系统未提供短信数据库")
+        return inserted
+    }
+
+    private fun payload(record: SmsRecord, config: RelaySettings): String {
+        val date = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss xxx").withZone(ZoneId.systemDefault())
+            .format(Instant.ofEpochMilli(record.receivedAt))
+        return RelayRules.truncateUtf8(buildString {
+            appendLine(config.prefix.ifBlank { "短信桥" })
+            appendLine("设备：${config.deviceLabel}")
+            appendLine("发送者：${record.sender}")
+            appendLine("时间：$date")
+            appendLine("订阅 ID：${if (record.subscriptionId < 0) "未知" else record.subscriptionId.toString()}")
+            appendLine("消息 ID：${record.id.take(12)}")
+            appendLine()
+            append(if (config.redactCodes) RelayRules.redact(record.body) else record.body)
+        })
+    }
+}
