@@ -11,6 +11,7 @@ import org.json.JSONObject
 import org.json.JSONArray
 import io.github.smsbridge.access.FeishuRole
 import io.github.smsbridge.access.FeishuUserGrant
+import io.github.smsbridge.sms.SmsSubscription
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -39,6 +40,7 @@ data class RelaySettings(
     val heartbeatTime: String = "09:00",
     val remoteSmsEnabled: Boolean = false,
     val noticeEpoch: Long = 0,
+    val monitoredSubscriptionId: Int? = null,
 
 ) {
     // Keep the existing encrypted flag as the single source of truth for upgrade compatibility.
@@ -59,6 +61,7 @@ class SettingsStore(context: Context) {
         val clean = value.copy(storageError = false)
         val json = JSONObject().apply {
             put("monitoring", clean.monitoring); put("autoForward", clean.autoForward)
+            put("monitoredSubscriptionId", clean.monitoredSubscriptionId)
             put("webhook", clean.webhook); put("secret", clean.secret)
             put("prefix", clean.prefix); put("deviceLabel", clean.deviceLabel)
             put("senderRule", clean.senderRule); put("bodyRule", clean.bodyRule)
@@ -88,8 +91,11 @@ class SettingsStore(context: Context) {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes.copyOfRange(0, 12)))
             val json = JSONObject(String(cipher.doFinal(bytes.copyOfRange(12, bytes.size)), Charsets.UTF_8))
+            val monitoredSubscriptionId = SmsSubscription.specificId(json.opt("monitoredSubscriptionId"))
             RelaySettings(
-                monitoring = json.optBoolean("monitoring"), autoForward = json.optBoolean("autoForward", true),
+                monitoring = monitoredSubscriptionId != null && json.optBoolean("monitoring"),
+                monitoredSubscriptionId = monitoredSubscriptionId,
+                autoForward = json.optBoolean("autoForward", true),
                 webhook = json.optString("webhook"), secret = json.optString("secret"),
                 prefix = json.optString("prefix", "短信桥"), deviceLabel = json.optString("deviceLabel", "我的安卓设备"),
                 senderRule = json.optString("senderRule"), bodyRule = json.optString("bodyRule"),

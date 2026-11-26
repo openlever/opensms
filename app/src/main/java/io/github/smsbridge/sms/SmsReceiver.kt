@@ -4,16 +4,25 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
+import android.telephony.SubscriptionManager
 import io.github.smsbridge.SmsBridgeApp
+import io.github.smsbridge.work.BotNoticeScheduler
 import io.github.smsbridge.work.DeliveryScheduler
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
 class SmsReceiver : BroadcastReceiver() {
+    @Suppress("DEPRECATION") // The legacy extra can be Int or Long, so use the untyped Bundle getter.
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
         val app = context.applicationContext as SmsBridgeApp
-        if (!app.settings.current.monitoring) return
+        val config = app.settings.current
+        if (!config.monitoring || config.storageError) return
+        val sim = runCatching {
+            val extras = intent.extras
+            SmsSubscription.fromBroadcast(extras?.get(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX), extras?.get("subscription"))
+        }.getOrNull() ?: return
+        if (!SmsSubscription.accepts(config, sim)) return
         val parts = runCatching { Telephony.Sms.Intents.getMessagesFromIntent(intent) }.getOrNull() ?: return
         if (parts.isEmpty()) return
         val pending = goAsync()
@@ -21,12 +30,12 @@ class SmsReceiver : BroadcastReceiver() {
             try {
                 withTimeout(8_000) {
                     val first = parts.first()
-                    val sim = intent.getIntExtra("android.telephony.extra.SUBSCRIPTION_INDEX",
-                        intent.getIntExtra("subscription", -1))
-                    app.repository.receive(first.displayOriginatingAddress.orEmpty(),
+                    val stored = app.repository.receive(first.displayOriginatingAddress.orEmpty(),
                         parts.joinToString("") { it.displayMessageBody.orEmpty() }, first.timestampMillis, sim)
-                    DeliveryScheduler.enqueue(context)
-                    io.github.smsbridge.work.BotNoticeScheduler.enqueue(context)
+                    if (stored) {
+                        DeliveryScheduler.enqueue(app)
+                        BotNoticeScheduler.enqueue(app)
+                    }
                 }
             } catch (_: Exception) {
                 android.util.Log.e("SmsBridge", "短信存储或任务调度失败，请检查设备存储与应用状态")

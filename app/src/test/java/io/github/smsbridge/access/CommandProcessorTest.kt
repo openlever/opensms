@@ -12,10 +12,16 @@ class CommandProcessorTest {
     private val admin = FeishuUserGrant("ou_admin0001", role = FeishuRole.ADMIN)
     private val normal = FeishuUserGrant("ou_normal001", role = FeishuRole.NORMAL)
     private val restricted = FeishuUserGrant("ou_limit0001", role = FeishuRole.RESTRICTED, bodyPattern = "订单")
-    private var config = RelaySettings(bridgeEnabled = true, users = listOf(admin, normal, restricted), redactCodes = false)
+    private var config = RelaySettings(bridgeEnabled = true, users = listOf(admin, normal, restricted), redactCodes = false,
+        monitoredSubscriptionId = 1)
     private val data = FakeData((1..8).map { SmsRecord(RelayRules.hash("sms$it"), "sender", "内容$it${if (it % 2 == 0) "订单" else "广告"}", now - it * 1000, 1) }.toMutableList())
     private var monitored: Boolean? = null
-    private val processor = CommandProcessor({ config }, data, { monitored = it }, { now })
+    private val processor = CommandProcessor({ config }, data, { enabled ->
+        if (enabled && config.monitoredSubscriptionId == null) false else {
+            monitored = enabled
+            true
+        }
+    }, { now })
 
     private suspend fun execute(actor: String, kind: String, argument: String = "", id: String = UUID.randomUUID().toString(), at: Long = now): String {
         data.receipts.putIfAbsent(id, CommandReceipt(id, actor, kind, argument, now))
@@ -89,6 +95,14 @@ class CommandProcessorTest {
         assertTrue(execute(admin.openId, "monitor", "on").contains("已开启"))
         assertEquals(true, monitored)
         assertTrue(execute("ou_unknown01", "test").contains("尚未获得授权"))
+    }
+
+    @Test fun monitorWithoutSelectedSimTellsAdminToChooseOnPhone() = runTest {
+        config = config.copy(monitoredSubscriptionId = null)
+        assertTrue(execute(admin.openId, "monitor", "on").contains("选择要监听的 SIM"))
+        assertNull(monitored)
+        assertTrue(execute(admin.openId, "monitor", "off").contains("已关闭"))
+        assertEquals(false, monitored)
     }
 
     @Test fun expiredRequestsAndDisabledServiceFailClosed() = runTest {

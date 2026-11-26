@@ -11,15 +11,16 @@ import android.provider.Telephony
 import androidx.core.content.ContextCompat
 import io.github.smsbridge.core.RelayRules
 import io.github.smsbridge.core.ConnectionPolicy
+import io.github.smsbridge.sms.SmsSubscription
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-class MessageRepository(private val context: Context, private val database: MessageDatabase, private val settings: SettingsStore, private val routingLock: Mutex) {
+class MessageRepository(private val context: Context, private val database: MessageDatabase, private val settings: () -> RelaySettings, private val routingLock: Mutex) {
     val dao get() = database.messages()
-    suspend fun receive(sender: String, body: String, time: Long, sim: Int): Unit = routingLock.withLock {
-        val config = settings.current
-        if (!config.monitoring || config.storageError) return@withLock
+    suspend fun receive(sender: String, body: String, time: Long, sim: Int): Boolean = routingLock.withLock {
+        val config = settings()
+        if (!SmsSubscription.accepts(config, sim)) return@withLock false
         val allowed = RelayRules.matches(sender, body, config.senderRule, config.bodyRule)
         val state = when {
             !allowed -> DeliveryState.FILTERED
@@ -34,12 +35,12 @@ class MessageRepository(private val context: Context, private val database: Mess
                     database.notices().insert(NoticePolicy.notice(config, "sms", record.id, user.openId, record.receivedAt))
                 }
             }
+            inserted != -1L
         }
-        Unit
     }
 
     suspend fun retry(id: String): Boolean = routingLock.withLock {
-        val config = settings.current
+        val config = settings()
         require(!config.accessControlEnabled) { "权限模式下请在机器人私聊使用 /retry，避免向整个群公开短信" }
         require(config.monitoring && config.autoForward) { "请先开启监听和自动转发" }
         require(RelayRules.validWebhook(config.webhook)) { "请先保存有效的机器人地址" }

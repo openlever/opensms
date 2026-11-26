@@ -21,7 +21,7 @@ interface AccessData {
 class CommandProcessor(
     private val config: () -> RelaySettings,
     private val data: AccessData,
-    private val monitor: suspend (Boolean) -> Unit,
+    private val monitor: suspend (Boolean) -> Boolean,
     private val clock: () -> Long = System::currentTimeMillis,
     private val outgoing: suspend (RemoteCommand) -> String = { "当前未配置手机短信发送。" },
 ) {
@@ -78,7 +78,8 @@ class CommandProcessor(
         data.updateReceipt(command.id, "executing", "")
         val result = if (command.kind == "monitor") {
             when (command.argument.trim().lowercase()) {
-                "on" -> { monitor(true); "短信广播监听已开启。常驻通知如需恢复，请在手机端操作。" }
+                "on" -> if (monitor(true)) "已开启所选 SIM 的短信监听。常驻通知如需恢复，请在手机端操作。"
+                    else "请先在手机端「设置」选择要监听的 SIM。"
                 "off" -> { monitor(false); "短信监听已关闭。飞书权限服务仍在线，可查询历史。" }
                 else -> "用法：/monitor on 或 /monitor off"
             }

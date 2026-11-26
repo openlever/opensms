@@ -25,6 +25,7 @@ import io.github.smsbridge.BuildConfig
 import io.github.smsbridge.core.RelayRules
 import io.github.smsbridge.core.ConnectionPolicy
 import io.github.smsbridge.data.*
+import io.github.smsbridge.sms.ActiveSim
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -39,9 +40,9 @@ private val destinations = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BridgeApp(
-    model: BridgeViewModel, smsGranted: Boolean, notificationsGranted: Boolean,
+    model: BridgeViewModel, smsGranted: Boolean, simListGranted: Boolean, notificationsGranted: Boolean,
     permissionMessage: String, dismissPermissionMessage: () -> Unit, onEnable: () -> Unit,
-    onImport: () -> Unit, onAppSettings: () -> Unit, onBatterySettings: () -> Unit,
+    onImport: () -> Unit, onReadSims: () -> Unit, onAppSettings: () -> Unit, onBatterySettings: () -> Unit,
 ) = BridgeTheme {
     val config by model.settings.collectAsStateWithLifecycle()
     val stats by model.stats.collectAsStateWithLifecycle()
@@ -49,13 +50,23 @@ fun BridgeApp(
     val query by model.query.collectAsStateWithLifecycle()
     val filter by model.filter.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
+    val sims by model.sims.collectAsStateWithLifecycle()
+    val simId = config.monitoredSubscriptionId
+    val simLabel = sims?.firstOrNull { it.subscriptionId == simId }?.label ?: simId?.let { "订阅 ID $it" }
+    val simAvailable = simId != null && sims?.any { it.subscriptionId == simId } != false
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var consent by rememberSaveable { mutableStateOf(false) }
     var importConfirm by rememberSaveable { mutableStateOf(false) }
     val snack = remember { SnackbarHostState() }
     LaunchedEffect(model) { model.notices.collect { snack.showSnackbar(it) } }
-    val toggle: (Boolean) -> Unit = { if (it) consent = true else model.setMonitoring(false) }
+    val toggle: (Boolean) -> Unit = { enabled ->
+        when {
+            !enabled -> model.setMonitoring(false)
+            simAvailable -> consent = true
+            else -> selected = 3
+        }
+    }
     Scaffold(
         topBar = { CenterAlignedTopAppBar(title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -77,11 +88,12 @@ fun BridgeApp(
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (config.storageError) Notice("无法解密本机配置。监听已关闭，请重新保存机器人与规则。", true)
             when (selected) {
-                0 -> Overview(config, stats, smsGranted, busy, toggle, { selected = 2 }, { selected = 1 }, onAppSettings)
+                0 -> Overview(config, stats, smsGranted, busy, simLabel, simAvailable, toggle, { selected = 2 }, { selected = 1 }, onAppSettings)
                 1 -> Messages(messages, stats.total, query, filter, { model.query.value = it }, { model.filter.value = it },
                     { selectedId = it.id; model.markRead(it.id) }, { importConfirm = true })
                 2 -> ConnectionsScreen(model) { selected = 4 }
-                3 -> Preferences(config, busy, smsGranted, notificationsGranted, toggle, model::save,
+                3 -> Preferences(config, busy, smsGranted, notificationsGranted, sims, simListGranted, simAvailable,
+                    onReadSims, model::selectSim, toggle, model::save,
                     onAppSettings, onBatterySettings, { importConfirm = true }, model::resumeQueue)
                 4 -> FeishuAccessScreen(model)
             }
@@ -90,17 +102,17 @@ fun BridgeApp(
     if (consent) AlertDialog(
         onDismissRequest = { consent = false }, icon = { Icon(Icons.Outlined.PrivacyTip, null) },
         title = { Text("开启短信监听") },
-        text = { Text(if (config.accessControlEnabled)
+        text = { Text("监听 ${simLabel.orEmpty()}。" + if (config.accessControlEnabled)
             "新短信将保存在本机。${if (config.notifyAdmins) "开启直连并绑定租户后，将私聊通知已启用管理员。" else "管理员自动通知已关闭。"}已授权用户还可通过机器人在各自角色范围内私聊查询。通知和查询使用当前脱敏设置。"
             else if (config.autoForward && RelayRules.validWebhook(config.webhook))
             "新收到的短信会保存在本机，并按已保存规则转发到机器人所在群。群内成员可看到转发内容；当前${if (config.redactCodes) "已开启" else "未开启"}数字脱敏。你可以随时停止。"
             else "新收到的短信将保存在本应用的本地归档中。保存有效机器人地址并开启自动转发后，新短信将按规则发送到该群。") },
-        confirmButton = { TextButton(enabled = !busy, onClick = { consent = false; onEnable() }) { Text("同意并开启") } },
+        confirmButton = { TextButton(enabled = !busy && simAvailable, onClick = { consent = false; onEnable() }) { Text("同意并开启") } },
         dismissButton = { TextButton(onClick = { consent = false }) { Text("取消") } },
     )
     if (importConfirm) AlertDialog(
         onDismissRequest = { importConfirm = false }, title = { Text("导入历史短信") },
-        text = { Text("读取系统收件箱最近 1000 条短信并保存副本；重复记录会跳过。导入不会自动转发，也不会修改系统短信。") },
+        text = { Text("手动导入会读取所有 SIM 的系统收件箱，最多保存最近 1000 条，跳过重复记录。导入只保存本地副本。") },
         confirmButton = { TextButton(enabled = !busy, onClick = { importConfirm = false; onImport() }) { Text("授权并导入") } },
         dismissButton = { TextButton(onClick = { importConfirm = false }) { Text("取消") } },
     )
@@ -127,6 +139,7 @@ private fun PageTitle(title: String, subtitle: String) {
 
 @Composable
 private fun Overview(config: RelaySettings, stats: MessageStats, granted: Boolean, busy: Boolean,
+    simLabel: String?, simAvailable: Boolean,
     toggle: (Boolean) -> Unit, bot: () -> Unit, inbox: () -> Unit, settings: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -134,11 +147,18 @@ private fun Overview(config: RelaySettings, stats: MessageStats, granted: Boolea
         ElevatedCard(shape = RoundedCornerShape(28.dp), colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer)) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Icon(if (config.monitoring && granted) Icons.Outlined.Sensors else Icons.Outlined.PauseCircle,
+                Icon(if (config.monitoring && simAvailable && granted) Icons.Outlined.Sensors else Icons.Outlined.PauseCircle,
                     null, Modifier.size(36.dp))
-                Text(if (config.monitoring && granted) "短信监听已开启" else if (config.monitoring) "监听需要短信权限" else "准备好连接消息了吗？",
+                val title = when {
+                    config.monitoring && !simAvailable -> "所选 SIM 当前不可用"
+                    config.monitoring && granted -> "短信监听已开启"
+                    config.monitoring -> "监听需要短信权限"
+                    else -> "准备好连接消息了吗？"
+                }
+                Text(title,
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(when {
+                    !simAvailable -> "请在「设置」选择要监听的 SIM。"
                     !granted -> "首次开启需要你的短信授权。"
                     !config.monitoring -> "开启后自动归档新短信，按你的规则转发。"
                     config.accessControlEnabled -> if (config.notifyAdmins) "新短信归档后通知已启用管理员，飞书用户还可按角色私聊查询。" else "新短信本地归档，管理员自动通知已关闭；飞书用户可按角色私聊查询。"
@@ -146,9 +166,14 @@ private fun Overview(config: RelaySettings, stats: MessageStats, granted: Boolea
                     !RelayRules.validWebhook(config.webhook) -> "已在本机归档，配置机器人即可转发新短信。"
                     else -> "按已保存的规则处理新短信。网络恢复后将继续发送。"
                 }, style = MaterialTheme.typography.bodyMedium)
+                if (simAvailable && simLabel != null) Text("监听 SIM：$simLabel", style = MaterialTheme.typography.labelLarge)
                 Button(enabled = !busy, onClick = { toggle(!config.monitoring) }) {
                     Icon(if (config.monitoring) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, null)
-                    Spacer(Modifier.width(8.dp)); Text(if (config.monitoring) "停止监听" else "开启监听")
+                    Spacer(Modifier.width(8.dp)); Text(when {
+                        config.monitoring -> "停止监听"
+                        simAvailable -> "开启监听"
+                        else -> "选择监听 SIM"
+                    })
                 }
             }
         }
@@ -225,14 +250,17 @@ private fun Messages(records: List<SmsRecord>, total: Int, query: String, filter
 
 @Composable
 private fun Preferences(config: RelaySettings, busy: Boolean, granted: Boolean, notifications: Boolean,
+    sims: List<ActiveSim>?, simListGranted: Boolean, simAvailable: Boolean, readSims: () -> Unit, selectSim: (Int) -> Unit,
     toggle: (Boolean) -> Unit, save: (RelaySettings) -> Unit, appSettings: () -> Unit, battery: () -> Unit,
     importHistory: () -> Unit, resume: () -> Unit) {
-    var draft by remember(config.copy(monitoring = false)) { mutableStateOf(config) }
+    var draft by remember(config.copy(monitoring = false, monitoredSubscriptionId = null)) { mutableStateOf(config) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)) {
         PageTitle("按你的方式工作", "规则、权限与后台运行状态。")
         SectionCard("监听与转发", Icons.Outlined.Tune) {
-            ToggleRow("短信监听", "保存新收到的短信，开启时会请求授权", config.monitoring, !busy, toggle)
+            SimPicker(sims, config.monitoredSubscriptionId, simListGranted, busy, readSims, selectSim)
+            ToggleRow("短信监听", "只归档所选 SIM 收到的新短信", config.monitoring,
+                !busy && (config.monitoring || simAvailable), toggle)
             ToggleRow("群 Webhook 自动汇报", "仅群 Webhook 方式生效；切换后需手动开启", draft.autoForward, !busy) { draft = draft.copy(autoForward = it) }
             ToggleRow("隐藏 4–8 位数字", "发送前替换独立数字串；可能包含金额等非验证码", draft.redactCodes, !busy) { draft = draft.copy(redactCodes = it) }
             Field("发送者包含（可选）", draft.senderRule) { draft = draft.copy(senderRule = it.take(200)) }
@@ -249,7 +277,7 @@ private fun Preferences(config: RelaySettings, busy: Boolean, granted: Boolean, 
             OutlinedButton(onClick = battery, modifier = Modifier.fillMaxWidth()) { Text("打开系统电池优化设置") }
             Text("部分手机需额外允许自启动、后台运行。重启后广播监听配置和队列会保留；重新打开应用可恢复常驻通知。强行停止后需手动打开。",
                 style = MaterialTheme.typography.bodySmall)
-            if (config.monitoring) FilledTonalButton(enabled = !busy, onClick = { toggle(true) }) { Text("恢复常驻监听通知") }
+            if (config.monitoring) FilledTonalButton(enabled = !busy && simAvailable, onClick = { toggle(true) }) { Text("恢复常驻监听通知") }
             TextButton(onClick = resume) { Text("检查待发送队列") }
         }
         SectionCard("本地数据", Icons.Outlined.Storage) {

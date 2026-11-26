@@ -40,6 +40,10 @@ class MainActivity : ComponentActivity() {
         if (granted) model.importHistory()
         else permissionMessage = "读取短信权限未获得，历史短信无法导入；新短信监听使用独立权限。"
     }
+    private val simListPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        permissionEpoch++
+        if (!granted) permissionMessage = "选择监听 SIM 需要电话权限来读取已启用的 SIM 列表。"
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,9 +54,11 @@ class MainActivity : ComponentActivity() {
                 lifecycle.addObserver(observer)
                 onDispose { lifecycle.removeObserver(observer) }
             }
+            LaunchedEffect(permissionEpoch) { model.refreshSims() }
             BridgeApp(
                 model = model,
                 smsGranted = remember(permissionEpoch) { hasPermission(Manifest.permission.RECEIVE_SMS) },
+                simListGranted = remember(permissionEpoch) { hasPermission(Manifest.permission.READ_PHONE_STATE) },
                 notificationsGranted = remember(permissionEpoch) { NotificationManagerCompat.from(this).areNotificationsEnabled() },
                 permissionMessage = permissionMessage,
                 dismissPermissionMessage = { permissionMessage = "" },
@@ -66,6 +72,10 @@ class MainActivity : ComponentActivity() {
                 onImport = {
                     if (hasPermission(Manifest.permission.READ_SMS)) model.importHistory()
                     else historyPermission.launch(Manifest.permission.READ_SMS)
+                },
+                onReadSims = {
+                    if (hasPermission(Manifest.permission.READ_PHONE_STATE)) model.refreshSims()
+                    else simListPermission.launch(Manifest.permission.READ_PHONE_STATE)
                 },
                 onAppSettings = { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName"))) },
                 onBatterySettings = {

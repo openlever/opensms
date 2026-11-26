@@ -11,7 +11,9 @@ import io.github.smsbridge.core.ConnectionMode
 import io.github.smsbridge.core.ConnectionPolicy
 import io.github.smsbridge.core.RelayRules
 import io.github.smsbridge.data.*
+import io.github.smsbridge.sms.ActiveSim
 import io.github.smsbridge.sms.MonitorService
+import io.github.smsbridge.sms.readActiveSims
 import io.github.smsbridge.work.DeliveryScheduler
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -26,6 +28,9 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
     val filter = MutableStateFlow("")
     val busy = MutableStateFlow(false)
     val bridgeState = BotAccessService.state
+    private val activeSims = MutableStateFlow<List<ActiveSim>?>(null)
+    internal val sims = activeSims.asStateFlow()
+    private var simRefresh: Job? = null
     private val directoryMutable = MutableStateFlow(DirectoryState())
     val directory = directoryMutable.asStateFlow()
     private var directoryJob: Job? = null
@@ -48,13 +53,43 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun setMonitoring(enabled: Boolean) = action {
-        check(!settings.value.storageError) { "设置无法解密，请先重新保存机器人配置" }
-        withContext(Dispatchers.IO) { app.settings.update { it.copy(monitoring = enabled) } }
+        withContext(Dispatchers.IO) {
+            if (enabled) {
+                val currentSims = readActiveSims(app)
+                activeSims.value = currentSims
+                check(currentSims == null || currentSims.any { it.subscriptionId == settings.value.monitoredSubscriptionId }) {
+                    "所选 SIM 当前不可用，请在「设置」选择已启用的 SIM"
+                }
+            }
+            check(app.setSmsMonitoring(enabled)) { "请先在「设置」选择要监听的 SIM" }
+        }
         if (enabled) {
             try { ContextCompat.startForegroundService(app, Intent(app, MonitorService::class.java)) }
             catch (_: Exception) { events.send("系统限制了常驻通知，短信广播监听仍已开启；可返回应用后重试") }
             DeliveryScheduler.enqueue(app)
         } else { app.stopService(Intent(app, MonitorService::class.java)) }
+    }
+
+    internal fun refreshSims() {
+        simRefresh?.cancel()
+        simRefresh = viewModelScope.launch {
+            activeSims.value = withContext(Dispatchers.IO) { readActiveSims(app) }
+        }
+    }
+
+    internal fun selectSim(id: Int) = action {
+        simRefresh?.cancel()
+        withContext(Dispatchers.IO) {
+            val list = readActiveSims(app)
+            activeSims.value = list
+            check(list?.any { it.subscriptionId == id } == true) { "这张 SIM 当前不可用，请刷新 SIM 列表" }
+            app.routingLock.withLock {
+                app.settings.update { current ->
+                    check(!current.storageError) { "设置无法解密，请先恢复有效配置" }
+                    current.copy(monitoredSubscriptionId = id)
+                }
+            }
+        }
     }
 
     fun save(config: RelaySettings) = action {

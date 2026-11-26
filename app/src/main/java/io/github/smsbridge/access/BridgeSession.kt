@@ -32,8 +32,9 @@ class BridgeSession(private val app: SmsBridgeApp) {
         override suspend fun updateReceipt(id: String, state: String, outcome: String) = app.database.commands().update(id, state, outcome)
     }
     private val processor = CommandProcessor({ app.settings.current }, adapter, { enabled ->
-        app.settings.update { it.copy(monitoring = enabled) }
+        val changed = app.setSmsMonitoring(enabled)
         if (!enabled) app.stopService(android.content.Intent(app, io.github.smsbridge.sms.MonitorService::class.java))
+        changed
     }, outgoing = { command ->
         val prior = app.database.commands().get(command.id)
         if (command.kind == "send" && prior?.outcome?.isNotBlank() == true) prior.outcome

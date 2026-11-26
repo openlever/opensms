@@ -20,7 +20,7 @@ class MonitorService : Service() {
         if (intent?.action == ACTION_STOP) {
             app.appScope.launch {
                 try {
-                    app.settings.update { it.copy(monitoring = false) }
+                    app.setSmsMonitoring(false)
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 } catch (_: Exception) {
@@ -37,7 +37,7 @@ class MonitorService : Service() {
         val stop = PendingIntent.getService(this, 1, Intent(this, MonitorService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_bridge)
             .setContentTitle("短信桥正在监听")
-            .setContentText("新短信将按你的规则处理 · 点击管理")
+            .setContentText("处理所选 SIM 收到的新短信 · 点击管理")
             .setContentIntent(open).setOngoing(true).setSilent(true)
             .addAction(android.R.drawable.ic_media_pause, "停止监听", stop).build()
         ServiceCompat.startForeground(this, 1001, notification,
