@@ -4,14 +4,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Send
-import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.smsbridge.core.ConnectionMode
@@ -19,99 +19,347 @@ import io.github.smsbridge.core.RelayRules
 import io.github.smsbridge.data.RelaySettings
 
 @Composable
-fun ConnectionsScreen(model: BridgeViewModel, manageUsers: () -> Unit) {
+fun ConnectionsScreen(
+    model: BridgeViewModel,
+    manageUsers: () -> Unit,
+    openSettings: () -> Unit,
+    showGuide: Boolean,
+    onDismissGuide: () -> Unit,
+) {
     val config by model.settings.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
     var pending by remember { mutableStateOf<ConnectionMode?>(null) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Text("连接飞书", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("选择应用机器人长连接或群 Webhook，使用各自的连接信息。", style = MaterialTheme.typography.bodyMedium)
-        ConnectionMode.entries.forEach { mode ->
-            OutlinedCard(enabled = !busy, onClick = { if (mode != config.connectionMode) pending = mode }, modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(16.dp)) {
-                    RadioButton(selected = mode == config.connectionMode, onClick = { if (!busy && mode != config.connectionMode) pending = mode }, enabled = !busy)
-                    Column(Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(mode.label, fontWeight = FontWeight.SemiBold)
-                        Text(if (mode == ConnectionMode.APP_LONG_CONNECTION) "App ID + App Secret · 私聊指令、角色权限、组织通讯录选人"
-                            else "群 Webhook + 可选签名 · 单向短信汇报、队列和失败重试", style = MaterialTheme.typography.bodySmall)
-                        if (mode == config.connectionMode) Text("当前方式", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-                    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        SegmentedTabSwitcher(
+            labels = listOf("应用长连接", "群 Webhook"),
+            selectedIndex = ConnectionMode.entries.indexOf(config.connectionMode),
+            enabled = !busy,
+            onSelect = { index ->
+                val target = ConnectionMode.entries[index]
+                if (target != config.connectionMode) pending = target
+            },
+        )
+
+        Text(
+            if (config.connectionMode == ConnectionMode.APP_LONG_CONNECTION) {
+                "支持私聊指令、角色权限、管理员通知与通讯录选人"
+            } else {
+                "单向群汇报、签名校验与失败重试（无个人权限）"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            when (config.connectionMode) {
+                ConnectionMode.APP_LONG_CONNECTION -> {
+                    AppConnectionPanel(model = model, manageUsers = manageUsers)
+                }
+                ConnectionMode.GROUP_WEBHOOK -> {
+                    WebhookConnectionContent(
+                        config = config,
+                        busy = busy,
+                        save = model::save,
+                        test = model::testConnection,
+                        openSettings = openSettings,
+                    )
                 }
             }
         }
-        when (config.connectionMode) {
-            ConnectionMode.APP_LONG_CONNECTION -> {
-                AppConnectionPanel(model)
-                FilledTonalButton(enabled = !busy, onClick = manageUsers, modifier = Modifier.fillMaxWidth()) { Text("管理用户、角色与正则") }
+    }
+
+    if (showGuide) {
+        InfoBottomSheet(title = "飞书配置指南", onDismiss = onDismissGuide) {
+            PanelCard {
+                PanelHeader("应用机器人长连接（推荐）", Icons.Outlined.Hub)
+                Text(
+                    "1. 在飞书开放平台创建企业自建应用并开启机器人能力。\n" +
+                        "2. 申请权限：im:message.p2p_msg:readonly、im:message:send_as_bot。\n" +
+                        "3. 在本页保存 App ID 与 App Secret 并开启直连，再于飞书后台配置「使用长连接接收事件」订阅 im.message.receive_v1 并发布。\n" +
+                        "4. 私聊机器人发送 /whoami，将返回的 tenant_key 填回保存，最后在「权限」页添加用户与角色并恢复连接。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "注：tenant_key 留空时仅开放 /whoami 与 /help；更换应用或租户会自动清空旧授权。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            ConnectionMode.GROUP_WEBHOOK -> {
-                Text("Webhook 不接收私聊命令；群成员可看到汇报内容，不使用个人角色权限。切换后自动汇报保持暂停，请确认目标群后到「设置」开启。", style = MaterialTheme.typography.bodySmall)
-                WebhookConnectionContent(config, busy, model::save, model::testConnection)
+            PanelCard {
+                PanelHeader("群自定义机器人 Webhook", Icons.Outlined.SmartToy)
+                Text(
+                    "在目标飞书群添加「自定义机器人」，复制 Webhook 地址并粘贴。如群机器人启用了安全关键词或签名校验，请对应填写消息前缀与签名密钥。切换至群 Webhook 后自动汇报默认暂停，需确认目标群后在「设置」中开启。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "连接凭据使用 Android Keystore 加密保存。更换群机器人后，旧目标待发项将转为失败，需逐条确认重试。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
+
     pending?.let { mode ->
-        AlertDialog(onDismissRequest = { if (!busy) pending = null }, title = { Text("切换为${mode.label}？") },
-            text = { Text(if (mode == ConnectionMode.GROUP_WEBHOOK)
-                "群内成员将可看到汇报内容，不受管理员、普通用户或限定用户的私聊规则保护。切换会等待当前群发送结束、归档旧队列并暂停自动汇报；已有短信和授权配置会保留。请确认目标群和脱敏规则后，在设置中开启自动汇报。"
-                else "将停止群汇报并归档旧队列；原短信、群连接信息和用户授权会保留。切换后请手动开启应用机器人长连接，私聊查询按角色检查权限。") },
-            confirmButton = { TextButton(enabled = !busy, onClick = { model.setConnectionMode(mode); pending = null }) { Text("确认切换") } },
-            dismissButton = { TextButton(enabled = !busy, onClick = { pending = null }) { Text("取消") } })
+        AlertDialog(
+            onDismissRequest = { if (!busy) pending = null },
+            icon = { Icon(Icons.Outlined.SwapHoriz, null) },
+            title = { Text("切换为${mode.label}？") },
+            text = {
+                Text(
+                    if (mode == ConnectionMode.GROUP_WEBHOOK) {
+                        "群内成员将可看到汇报内容，不受管理员、普通用户或限定用户的私聊规则保护。切换会等待当前群发送结束、归档旧队列并暂停自动汇报；已有短信和授权配置会保留。请确认目标群和脱敏规则后，在设置中开启自动汇报。"
+                    } else {
+                        "将停止群汇报并归档旧队列；原短信、群连接信息和用户授权会保留。切换后请手动开启应用机器人长连接，私聊查询按角色检查权限。"
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = { model.setConnectionMode(mode); pending = null }) {
+                    Text("确认切换")
+                }
+            },
+            dismissButton = { TextButton(enabled = !busy, onClick = { pending = null }) { Text("取消") } },
+        )
     }
 }
 
 @Composable
-internal fun AppConnectionPanel(model: BridgeViewModel) {
+internal fun AppConnectionPanel(model: BridgeViewModel, manageUsers: () -> Unit) {
     val config by model.settings.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
     val state by model.bridgeState.collectAsStateWithLifecycle()
     var draft by remember(config.botAppSecret, config.bridgeAppId, config.bridgeTenant) { mutableStateOf(config) }
     var secretVisible by remember { mutableStateOf(false) }
-    AccessCard("手机直连 · 无需服务器") {
-        Text("在飞书开放平台创建企业自建应用，开启机器人；选择长连接接收事件并发布应用。应用密钥由本机加密保存。", style = MaterialTheme.typography.bodySmall)
-        Field("应用 App ID", draft.bridgeAppId) { draft = draft.copy(bridgeAppId = it.trim()) }
-        OutlinedTextField(draft.botAppSecret, { draft = draft.copy(botAppSecret = it.trim()) }, label = { Text("应用 App Secret") },
-            visualTransformation = if (secretVisible) VisualTransformation.None else PasswordVisualTransformation(),
-            singleLine = true, modifier = Modifier.fillMaxWidth())
-        TextButton(onClick = { secretVisible = !secretVisible }) { Text(if (secretVisible) "隐藏密钥" else "显示密钥") }
-        Field("租户 tenant_key（首次可留空）", draft.bridgeTenant) { draft = draft.copy(bridgeTenant = it.trim()) }
-        Text("首次：保存凭据并开启直连 → 私聊机器人 /whoami → 填入返回的 tenant_key 并保存 → 添加 open_id 与角色 → 恢复连接。租户留空时只开放身份与帮助。更换应用或租户会清空旧授权。", style = MaterialTheme.typography.bodySmall)
-        Button(enabled = !busy, onClick = { model.saveBridge(draft) }, modifier = Modifier.fillMaxWidth()) { Text("保存应用配置") }
-        OutlinedButton(enabled = !busy, onClick = model::testBridge, modifier = Modifier.fillMaxWidth()) { Text("测试已保存凭据") }
-        Text(state, style = MaterialTheme.typography.bodySmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(enabled = !busy && config.accessControlEnabled, onClick = { model.setBridgeEnabled(true) }) {
-                Text(if (config.bridgeEnabled) "恢复连接" else "开启飞书直连")
+    val dirty = draft.bridgeAppId != config.bridgeAppId ||
+        draft.botAppSecret != config.botAppSecret ||
+        draft.bridgeTenant != config.bridgeTenant
+
+    // 1. Live service status & direct controls right at top
+    PanelCard(
+        containerColor = if (config.bridgeEnabled) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+        else MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        PanelHeader(
+            title = "手机直连服务",
+            icon = if (config.bridgeEnabled) Icons.Outlined.Sensors else Icons.Outlined.CloudOff,
+            trailing = {
+                StatusPill(
+                    text = if (config.bridgeEnabled) "已开启" else "未运行",
+                    tone = if (config.bridgeEnabled) BadgeTone.POSITIVE else BadgeTone.NEUTRAL,
+                )
+            },
+        )
+        Text(
+            state,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FilledTonalButton(
+                enabled = !busy && config.accessControlEnabled,
+                onClick = { model.setBridgeEnabled(true) },
+                modifier = Modifier.weight(1f),
+            ) {
+                Icon(
+                    if (config.bridgeEnabled) Icons.Outlined.Refresh else Icons.Outlined.PlayArrow,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(if (config.bridgeEnabled) "恢复连接" else "开启飞书直连", maxLines = 1)
             }
-            TextButton(enabled = !busy && config.bridgeEnabled, onClick = { model.setBridgeEnabled(false) }) { Text("停止") }
+            if (config.bridgeEnabled) {
+                OutlinedButton(
+                    enabled = !busy,
+                    onClick = { model.setBridgeEnabled(false) },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(Icons.Outlined.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("停止服务", maxLines = 1)
+                }
+            }
         }
-        Text("最小应用身份权限：im:message.p2p_msg:readonly、im:message:send_as_bot。订阅事件：im.message.receive_v1。", style = MaterialTheme.typography.bodySmall)
+    }
+
+    // 2. Compact credentials card (no wasted secret-toggle row, side-by-side save/test)
+    PanelCard {
+        PanelHeader("应用凭据（本机加密）", Icons.Outlined.Key)
+        Field(
+            label = "应用 App ID",
+            value = draft.bridgeAppId,
+            placeholder = "cli_xxxxxxxx",
+        ) { draft = draft.copy(bridgeAppId = it.trim()) }
+        SecretField(
+            label = "应用 App Secret",
+            value = draft.botAppSecret,
+            visible = secretVisible,
+            onToggleVisible = { secretVisible = !secretVisible },
+        ) { draft = draft.copy(botAppSecret = it.trim()) }
+        Field(
+            label = "租户 tenant_key（首次可留空）",
+            value = draft.bridgeTenant,
+            placeholder = "私聊机器人 /whoami 获取",
+        ) { draft = draft.copy(bridgeTenant = it.trim()) }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(
+                enabled = !busy,
+                onClick = { model.saveBridge(draft) },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(if (dirty) "保存修改" else "保存配置", maxLines = 1)
+            }
+            OutlinedButton(
+                enabled = !busy,
+                onClick = model::testBridge,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text("测试凭据", maxLines = 1)
+            }
+        }
+        Text(
+            "更换 App ID 或 tenant_key 会清空旧授权；详细权限清单见右上角「指南」。",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+
+    // 3. Direct jump row to Access tab
+    Surface(
+        onClick = manageUsers,
+        enabled = !busy,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 52.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(Icons.Outlined.AdminPanelSettings, null, tint = MaterialTheme.colorScheme.primary)
+            Text(
+                "管理用户、角色与通知规则",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            StatusPill("${config.users.size} 位用户", BadgeTone.PRIMARY)
+            Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
 @Composable
-internal fun WebhookConnectionContent(config: RelaySettings, busy: Boolean, save: (RelaySettings) -> Unit, test: () -> Unit) {
-    var draft by remember(config.copy(monitoring = false)) { mutableStateOf(config) }
+internal fun WebhookConnectionContent(
+    config: RelaySettings,
+    busy: Boolean,
+    save: (RelaySettings) -> Unit,
+    test: () -> Unit,
+    openSettings: () -> Unit,
+) {
+    var draft by remember(config.webhook, config.secret, config.prefix, config.deviceLabel) { mutableStateOf(config) }
     var visible by remember { mutableStateOf(false) }
     val valid = draft.webhook.isBlank() || RelayRules.validWebhook(draft.webhook)
-    val dirty = draft.copy(monitoring = false) != config.copy(monitoring = false)
-    Notice("在目标群中添加「自定义机器人」，复制 Webhook 并粘贴到下方。每个地址对应该机器人所在的一个群。")
-    SectionCard("机器人连接", Icons.Outlined.SmartToy) {
-        OutlinedTextField(draft.webhook, { draft = draft.copy(webhook = it.trim()) }, label = { Text("Webhook 地址") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true, isError = !valid,
-            visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-            supportingText = { Text(if (valid) "仅支持飞书 / Lark 官方 HTTPS 地址" else "地址格式不正确") })
-        OutlinedTextField(draft.secret, { draft = draft.copy(secret = it.trim()) }, label = { Text("签名密钥（可选）") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true,
-            visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation())
-        TextButton(onClick = { visible = !visible }) { Text(if (visible) "隐藏连接信息" else "显示连接信息") }
-        Field("消息前缀 / 安全关键词", draft.prefix) { draft = draft.copy(prefix = it.take(100)) }
-        Field("设备名称", draft.deviceLabel) { draft = draft.copy(deviceLabel = it.take(100)) }
-        Text("机器人设置了安全关键词时，请在消息前缀中填写同一关键词。启用签名时，请同时填入密钥。", style = MaterialTheme.typography.bodySmall)
-        Button(enabled = !busy && valid, onClick = { save(draft) }, modifier = Modifier.fillMaxWidth()) { Text("保存机器人配置") }
-        OutlinedButton(enabled = !busy && !dirty && RelayRules.validWebhook(config.webhook), onClick = test,
-            modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Send, null); Spacer(Modifier.width(8.dp)); Text("发送连接测试消息") }
-        if (dirty) Text("保存后即可测试连接。", style = MaterialTheme.typography.labelMedium)
+    val dirty = draft.webhook != config.webhook ||
+        draft.secret != config.secret ||
+        draft.prefix != config.prefix ||
+        draft.deviceLabel != config.deviceLabel
+
+    if (!config.autoForward) {
+        InlineBanner(
+            text = "群自动汇报当前处于暂停状态，确认目标群后可前往开启。",
+            tone = BadgeTone.WARNING,
+            icon = Icons.Outlined.PauseCircle,
+            actionLabel = "去设置",
+            onAction = openSettings,
+        )
     }
-    Notice("连接信息使用本机 Keystore 加密保存。更换机器人后，旧目标的待发送记录会转为失败，需逐条确认重试。")
+
+    PanelCard {
+        PanelHeader("群机器人配置", Icons.Outlined.SmartToy)
+        SecretField(
+            label = "Webhook 地址",
+            value = draft.webhook,
+            visible = visible,
+            onToggleVisible = { visible = !visible },
+            isError = !valid,
+            supportingText = if (valid) null else "仅支持飞书 / Lark 官方 HTTPS 地址",
+        ) { draft = draft.copy(webhook = it.trim()) }
+        SecretField(
+            label = "签名密钥（可选）",
+            value = draft.secret,
+            visible = visible,
+            onToggleVisible = { visible = !visible },
+        ) { draft = draft.copy(secret = it.trim()) }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Field(
+                label = "前缀 / 关键词",
+                value = draft.prefix,
+                modifier = Modifier.weight(1f),
+            ) { draft = draft.copy(prefix = it.take(100)) }
+            Field(
+                label = "设备名称",
+                value = draft.deviceLabel,
+                modifier = Modifier.weight(1f),
+            ) { draft = draft.copy(deviceLabel = it.take(100)) }
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(
+                enabled = !busy && valid,
+                onClick = {
+                    save(
+                        config.copy(
+                            webhook = draft.webhook,
+                            secret = draft.secret,
+                            prefix = draft.prefix,
+                            deviceLabel = draft.deviceLabel,
+                        )
+                    )
+                },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(if (dirty) "保存修改" else "保存配置", maxLines = 1)
+            }
+            OutlinedButton(
+                enabled = !busy && !dirty && RelayRules.validWebhook(config.webhook),
+                onClick = test,
+                modifier = Modifier.weight(1f),
+            ) {
+                Icon(Icons.AutoMirrored.Outlined.Send, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("测试连接", maxLines = 1)
+            }
+        }
+        Text(
+            if (dirty) "有未保存修改，保存后即可发送测试消息。"
+            else "连接信息由本机 Keystore 加密保存；详细说明见右上角「指南」。",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (dirty) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }

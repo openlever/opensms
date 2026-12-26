@@ -35,7 +35,7 @@ class RelayRulesTest {
     }
 
     @Test fun redactsOnlyIsolatedFourToEightDigits() {
-        assertEquals("验证码 ••••，手机 13812345678，序号 123", RelayRules.redact("验证码 123456，手机 13812345678，序号 123"))
+        assertEquals("验证码 ••••，手机 13800000000，序号 123", RelayRules.redact("验证码 123456，手机 13800000000，序号 123"))
         assertEquals("•••• / ••••", RelayRules.redact("1234 / 12345678"))
     }
 

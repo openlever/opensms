@@ -1,55 +1,133 @@
 package io.github.smsbridge.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.SimCard
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.smsbridge.sms.ActiveSim
 
 @Composable
-internal fun SimPicker(sims: List<ActiveSim>?, selected: Int?, permission: Boolean, busy: Boolean,
-    readSims: () -> Unit, selectSim: (Int) -> Unit) {
-    Text("监听 SIM", style = MaterialTheme.typography.titleSmall)
-    if (selected == null) {
-        Text("选择一张 SIM 后即可开启监听。", style = MaterialTheme.typography.bodySmall)
-    } else if (sims == null || sims.none { it.subscriptionId == selected }) {
-        Text(if (sims == null) "已保存订阅 ID $selected。授权或刷新后可查看卡名。"
-            else "所选 SIM 当前未启用（订阅 ID $selected），可重新选择。", style = MaterialTheme.typography.bodySmall)
+internal fun SimPicker(
+    sims: List<ActiveSim>?,
+    selected: Int?,
+    permission: Boolean,
+    busy: Boolean,
+    readSims: () -> Unit,
+    selectSim: (Int) -> Unit,
+) {
+    PanelHeader(
+        title = "监听 SIM",
+        icon = Icons.Outlined.SimCard,
+        trailing = {
+            TextButton(
+                enabled = !busy,
+                onClick = readSims,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 36.dp),
+            ) {
+                Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(if (permission) "刷新" else "授权读取")
+            }
+        },
+    )
+
+    if (selected == null && !sims.isNullOrEmpty()) {
+        Text(
+            "选择一张已启用的 SIM 后即可开启监听。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    } else if (selected != null && (sims == null || sims.none { it.subscriptionId == selected })) {
+        InlineBanner(
+            text = if (sims == null) {
+                "已保存订阅 ID $selected，授权或刷新后可查看卡名。"
+            } else {
+                "所选 SIM 当前未启用（ID $selected），请重新选择。"
+            },
+            tone = BadgeTone.WARNING,
+        )
     }
-    if (!permission) {
-        Text("授权电话权限后可读取 SIM 列表。", style = MaterialTheme.typography.bodySmall)
-    } else if (sims == null) {
-        Text("暂未读取到 SIM 列表。", style = MaterialTheme.typography.bodySmall)
-    } else if (sims.isEmpty()) {
-        Text("系统未报告已启用的 SIM。", style = MaterialTheme.typography.bodySmall)
-    } else {
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            sims.forEach { sim ->
-                val checked = sim.subscriptionId == selected
-                Row(Modifier.fillMaxWidth().selectable(checked, enabled = !busy, role = Role.RadioButton) {
-                    if (!checked) selectSim(sim.subscriptionId)
-                }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    RadioButton(selected = checked, onClick = null, enabled = !busy)
-                    Column {
-                        Text(sim.label)
-                        Text("订阅 ID ${sim.subscriptionId}", style = MaterialTheme.typography.bodySmall)
+
+    when {
+        !permission -> {
+            InlineBanner(
+                text = "授权电话权限以读取本机已启用的实体 SIM / eSIM。",
+                tone = BadgeTone.NEUTRAL,
+                actionLabel = "授权",
+                onAction = if (!busy) readSims else null,
+            )
+        }
+        sims == null -> {
+            Text(
+                "暂未读取到 SIM 列表，点击右上角刷新。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        sims.isEmpty() -> {
+            Text(
+                "系统未报告已启用的 SIM。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        else -> {
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                sims.forEach { sim ->
+                    val checked = sim.subscriptionId == selected
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = if (checked) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                        else MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.small)
+                            .selectable(
+                                selected = checked,
+                                enabled = !busy,
+                                role = Role.RadioButton,
+                            ) { if (!checked) selectSim(sim.subscriptionId) },
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            RadioButton(selected = checked, onClick = null, enabled = !busy)
+                            Text(
+                                sim.label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (checked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                "ID ${sim.subscriptionId}",
+                                style = MaterialTheme.typography.labelSmall.tabular(),
+                                color = if (checked) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
         }
     }
-    OutlinedButton(enabled = !busy, onClick = readSims) { Text(if (permission) "刷新 SIM 列表" else "授权读取 SIM 列表") }
 }
