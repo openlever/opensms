@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "io.github.smsbridge"
+    namespace = "io.github.openlever.opensms"
     compileSdk { version = release(36) { minorApiLevel = 1 } }
     buildToolsVersion = "36.1.0"
     defaultConfig {
-        applicationId = "io.github.smsbridge"
+        applicationId = "io.github.openlever.opensms"
         minSdk = 29
         targetSdk = 36
         versionCode = 8
@@ -22,27 +22,44 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
-    val releaseStore = System.getenv("SMS_BRIDGE_STORE_FILE")
+    val releaseStore = System.getenv("OPENSMS_STORE_FILE")
     if (!releaseStore.isNullOrBlank()) {
         signingConfigs.create("production") {
             storeFile = rootProject.file(releaseStore)
-            storePassword = System.getenv("SMS_BRIDGE_STORE_PASSWORD") ?: error("Missing SMS_BRIDGE_STORE_PASSWORD")
-            keyAlias = System.getenv("SMS_BRIDGE_KEY_ALIAS") ?: error("Missing SMS_BRIDGE_KEY_ALIAS")
-            keyPassword = System.getenv("SMS_BRIDGE_KEY_PASSWORD") ?: error("Missing SMS_BRIDGE_KEY_PASSWORD")
+            storePassword = System.getenv("OPENSMS_STORE_PASSWORD") ?: error("Missing OPENSMS_STORE_PASSWORD")
+            keyAlias = System.getenv("OPENSMS_KEY_ALIAS") ?: error("Missing OPENSMS_KEY_ALIAS")
+            keyPassword = System.getenv("OPENSMS_KEY_PASSWORD") ?: error("Missing OPENSMS_KEY_PASSWORD")
         }
     }
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (!releaseStore.isNullOrBlank()) signingConfig = signingConfigs.getByName("production")
         }
+    }
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = true
+        htmlReport = true
+        xmlReport = true
+    }
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     testOptions { unitTests.isReturnDefaultValues = true }
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
 }
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {

@@ -1,1 +1,459 @@
-<resources><string name="app_name">短信桥</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OpenSMS</string>
+
+    <!-- Navigation & Screen Titles -->
+    <string name="nav_overview">Overview</string>
+    <string name="nav_inbox">Inbox</string>
+    <string name="nav_bot">Bot</string>
+    <string name="nav_access">Access</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="title_inbox">Inbox</string>
+    <string name="title_connections">Feishu Bot</string>
+    <string name="title_access">Access &amp; Alerts</string>
+    <string name="title_settings">Settings</string>
+    <string name="inbox_count_pill">%1$d total</string>
+
+    <!-- Common Actions & Labels -->
+    <string name="action_done">Done</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+    <string name="action_save">Save</string>
+    <string name="action_save_changes">Save Edits</string>
+    <string name="action_save_config">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_import">Import</string>
+    <string name="action_guide">Guide</string>
+    <string name="action_commands">Commands</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_start">Start</string>
+    <string name="action_switch">Switch</string>
+    <string name="action_configure">Setup</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_select">Select</string>
+    <string name="action_got_it">Got It</string>
+    <string name="action_app_settings">App Settings</string>
+    <string name="action_details">Info</string>
+
+    <!-- Connection Modes & Roles -->
+    <string name="mode_app_long_connection">App Bot Long-Conn</string>
+    <string name="mode_group_webhook">Group Webhook</string>
+    <string name="mode_tab_long_conn">Long-Conn</string>
+    <string name="mode_tab_webhook">Webhook</string>
+    <string name="mode_pill_long_conn">Long-Conn</string>
+    <string name="mode_pill_webhook">Webhook</string>
+
+    <string name="role_admin">Admin</string>
+    <string name="role_normal">Standard</string>
+    <string name="role_restricted">Limited</string>
+    <string name="role_disabled_suffix">%1$s · Disabled</string>
+
+    <!-- Delivery States -->
+    <string name="delivery_sent">Sent</string>
+    <string name="delivery_pending">Pending</string>
+    <string name="delivery_sending">Sending</string>
+    <string name="delivery_failed">Failed</string>
+    <string name="delivery_filtered">Filtered</string>
+    <string name="delivery_archived">Archived</string>
+
+    <!-- Common Status Pills -->
+    <string name="status_granted">Granted</string>
+    <string name="status_missing">Required</string>
+    <string name="status_not_granted">Not granted</string>
+    <string name="status_on">On</string>
+    <string name="status_off">Off</string>
+    <string name="status_running">Active</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="status_needs_setup">Setup Needed</string>
+    <string name="status_link_active">Connected</string>
+    <string name="status_configured_idle">Ready · Off</string>
+    <string name="status_autoforward_on">Auto-Forward On</string>
+    <string name="status_autoforward_paused">Paused</string>
+    <string name="status_unselected">Not set</string>
+    <string name="status_none_added">None</string>
+    <string name="status_configured">Added</string>
+    <string name="value_not_set">Not set</string>
+    <string name="state_enabled_inline">enabled</string>
+    <string name="state_disabled_inline">disabled</string>
+
+    <!-- Content Descriptions -->
+    <string name="cd_hide_secret">Hide value</string>
+    <string name="cd_show_secret">Show value</string>
+    <string name="cd_runtime_info">Runtime info</string>
+    <string name="cd_runtime_version">Runtime info &amp; version</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_clear">Clear</string>
+    <string name="cd_has_error">Error details available</string>
+    <string name="cd_edit_user">Edit user</string>
+    <string name="cd_revoke_user">Revoke access</string>
+    <string name="cd_directory_back">Go up</string>
+    <string name="cd_directory_refresh">Refresh directory &amp; token</string>
+    <string name="cd_directory_help">Directory scope requirements</string>
+
+    <!-- MainActivity Permissions -->
+    <string name="perm_sms_denied">SMS receive permission was not granted. Enable it in App Settings; installer restrictions may also block this permission.</string>
+    <string name="perm_notification_denied">Notification permission is off. Enable it in App Settings to see the ongoing monitoring status.</string>
+    <string name="perm_history_denied">Read SMS permission was not granted, so history cannot be imported. Live SMS monitoring uses a separate permission.</string>
+    <string name="perm_sim_denied">Phone permission is required to list active SIMs for monitoring.</string>
+
+    <!-- Foreground Services -->
+    <string name="notif_channel_monitor_name">SMS Monitoring Status</string>
+    <string name="notif_channel_monitor_desc">Shows active SMS monitoring and Feishu relay status</string>
+    <string name="notif_monitor_title">OpenSMS is monitoring</string>
+    <string name="notif_monitor_text">Processing new SMS on selected SIM · Tap to manage</string>
+    <string name="notif_monitor_action_stop">Stop</string>
+
+    <string name="notif_channel_access_name">Feishu Bot Access Service</string>
+    <string name="notif_access_title">Feishu Bot Link Active</string>
+    <string name="notif_access_text">Admin alerts, daily heartbeat &amp; authorized DMs · Tap to manage</string>
+    <string name="notif_access_action_stop">Stop</string>
+
+    <!-- Bridge Live States -->
+    <string name="bridge_state_idle">Service stopped; tap to connect or reconnect</string>
+    <string name="bridge_state_idle_short">Service stopped</string>
+    <string name="bridge_state_stopped">Direct link stopped; reconnect in the app</string>
+    <string name="bridge_state_stopped_short">Link stopped</string>
+    <string name="bridge_state_connecting">Connecting to Feishu…</string>
+    <string name="bridge_state_connecting_short">Connecting…</string>
+    <string name="bridge_state_connected_unbound">Connected; DM /whoami first, then bind tenant and add users</string>
+    <string name="bridge_state_connected">Connected to Feishu; waiting for DM commands</string>
+    <string name="bridge_state_connected_short">Connected</string>
+    <string name="bridge_state_queue_retry">Command queue unavailable; retrying automatically</string>
+    <string name="bridge_state_queue_retry_short">Queue retrying</string>
+    <string name="bridge_state_retrying">Disconnected; retrying in %1$ss. Check network, credentials, and long-connection event settings.</string>
+    <string name="bridge_state_retrying_short">Retrying in %1$ss</string>
+
+    <!-- Overview Tab -->
+    <string name="banner_storage_error">Unable to decrypt local settings. Monitoring is off; re-save bot credentials and rules.</string>
+    <string name="sim_sub_id_format">SIM ID %1$d</string>
+    <string name="overview_no_sim">No SIM selected</string>
+    <string name="hero_sim_unavailable">Selected SIM unavailable</string>
+    <string name="hero_monitoring_on">Monitoring active</string>
+    <string name="hero_need_sms_perm">SMS permission required</string>
+    <string name="hero_select_sim">Select a SIM first</string>
+    <string name="hero_monitoring_paused">Monitoring paused</string>
+    <string name="hero_sub_select_sim">Go to Settings to choose a SIM before starting</string>
+    <string name="hero_sub_need_perm">Receive SMS permission is needed on first start</string>
+    <string name="hero_sub_paused">Start to archive SMS and alert or forward by rule</string>
+    <string name="hero_sub_access_notify">Archives SMS · Admin alerts &amp; DM queries</string>
+    <string name="hero_sub_access_local">Local archive · Admin push alerts are off</string>
+    <string name="hero_sub_webhook_paused">Local archive only · Group auto-forward paused</string>
+    <string name="hero_sub_webhook_missing">Local archive only · Webhook URL not configured</string>
+    <string name="hero_sub_webhook_active">Forwarding new SMS per rules with offline retry</string>
+    <string name="action_pick_sim">Pick SIM</string>
+
+    <string name="metric_archived">Archived</string>
+    <string name="metric_sent">Delivered</string>
+    <string name="metric_pending_failed">Pending / Failed</string>
+    <string name="metric_pending">Pending</string>
+
+    <string name="action_setup_bot">Setup Bot</string>
+    <string name="action_view_inbox">View Inbox</string>
+
+    <string name="overview_checklist_title">Connection &amp; Permissions</string>
+    <string name="label_monitored_sim">Monitored SIM</string>
+    <string name="label_sms_permission">SMS permission</string>
+    <string name="label_authorized_users">Authorized users</string>
+    <string name="overview_users_summary">%1$d · %2$d admin</string>
+    <string name="label_digit_masking">Digit masking</string>
+    <string name="overview_boundary_hint">Background capture depends on broadcasts, battery &amp; OTP rules</string>
+
+    <!-- Runtime Boundary Sheet & Dialogs -->
+    <string name="sheet_boundary_title">Runtime &amp; Privacy</string>
+    <string name="banner_android17_delay_full">Android 17 may delay broadcast and query access to certain verification SMS by up to 3 hours; regular apps cannot guarantee real-time reading of those messages.</string>
+    <string name="banner_android17_delay_short">Android 17 delays broadcasts for some OTP SMS by up to 3 hours.</string>
+    <string name="boundary_background_title">Background &amp; Delivery</string>
+    <string name="boundary_background_body_1">Continuous capture relies on system SMS broadcasts and a persistent queue. Some devices require enabling autostart and unrestricted background usage. After a reboot, settings and queued items persist; open the app to restore the ongoing notification. After Force Stop, reopen manually.</string>
+    <string name="boundary_background_body_2">Offline delivery depends on system scheduling; network timeout retries may deliver duplicates (use message ID to deduplicate). Supports Android 10 (API 29) through API 36.</string>
+    <string name="boundary_privacy_title">Privacy &amp; Local Storage</string>
+    <string name="boundary_privacy_body">Credentials and user grants are encrypted on-device with Android Keystore. The local database keeps raw SMS copies; digit masking applies only to forwarded messages and alerts. Deleting an item removes only the copy inside this app.</string>
+    <string name="boundary_version_footer">OpenSMS v%1$s · Android %2$s (API %3$d)</string>
+
+    <string name="dialog_consent_title">Enable SMS Monitoring</string>
+    <string name="dialog_consent_access_notify">Monitor %1$s. New SMS will be archived locally. Once the bot link is connected and tenant-bound, enabled admins will receive DM alerts, and authorized users can query messages within their role. Alerts and queries follow your digit-masking setting.</string>
+    <string name="dialog_consent_access_silent">Monitor %1$s. New SMS will be archived locally. Admin auto-alerts are currently off. Authorized users can still query messages via bot DM within their role. Queries follow your digit-masking setting.</string>
+    <string name="dialog_consent_webhook_active">Monitor %1$s. New SMS will be archived locally and forwarded to the webhook group per saved rules. Group members can view forwarded messages; digit masking is currently %2$s. You can stop anytime.</string>
+    <string name="dialog_consent_webhook_local">Monitor %1$s. New SMS will be saved to this app\'s local archive. After saving a valid webhook URL and enabling auto-forward, new SMS will be sent to that group per your rules.</string>
+    <string name="action_agree_enable">Agree &amp; Start</string>
+
+    <string name="dialog_import_title">Import SMS History</string>
+    <string name="dialog_import_text">Reads the system SMS inbox across all SIMs, saves up to the latest 1,000 messages locally, and skips duplicates. Imported messages are never auto-forwarded or pushed.</string>
+    <string name="action_grant_import">Allow &amp; Import</string>
+
+    <string name="dialog_permission_title">Permission Notice</string>
+
+    <!-- Inbox Tab & Message Detail -->
+    <string name="inbox_search_hint">Search sender or SMS text</string>
+    <string name="filter_all">All</string>
+    <string name="filter_failed">Failed</string>
+    <string name="filter_failed_count">Failed (%1$d)</string>
+    <string name="inbox_empty_filtered_title">No matching messages</string>
+    <string name="inbox_empty_title">No archived SMS yet</string>
+    <string name="inbox_empty_filtered_sub">Try another keyword or clear the status filter</string>
+    <string name="inbox_empty_sub">Start monitoring for new SMS or import your inbox above</string>
+    <string name="action_clear_filters">Clear Filters</string>
+    <string name="action_import_history">Import SMS History</string>
+    <string name="sender_unknown">Unknown sender</string>
+    <string name="source_import">Imported</string>
+    <string name="source_live">Live</string>
+    <string name="inbox_meta_row">%1$s · %2$s · SIM %3$d</string>
+
+    <string name="detail_title_fallback">SMS Details</string>
+    <string name="pill_sub_id">SIM %1$d</string>
+    <string name="pill_attempts">%1$d tries</string>
+    <string name="pill_msg_id">ID %1$s</string>
+    <string name="detail_payload_preview">Forwarded payload preview</string>
+    <string name="detail_access_retry_hint">In Bot mode, DM /retry %1$s to the bot to re-verify access and resend.</string>
+    <string name="action_delete_copy">Delete</string>
+    <string name="action_send_retry">Send / Retry</string>
+    <string name="dialog_delete_title">Delete this record?</string>
+    <string name="dialog_delete_text">Removes only this app\'s local copy. Sent Feishu messages and system SMS are unaffected.</string>
+    <string name="dialog_send_title">Send to current group?</string>
+    <string name="dialog_send_text">Sends this SMS using the saved webhook and masking rules. Manual sends bypass sender/body filters; group members will see it.</string>
+    <string name="action_confirm_send">Send Now</string>
+
+    <!-- Connections Tab -->
+    <string name="conn_sub_long_conn">DM commands, role permissions, admin alerts &amp; org directory</string>
+    <string name="conn_sub_webhook">One-way group forwarding with signature &amp; retry (no per-user access)</string>
+    <string name="sheet_guide_title">Feishu Setup Guide</string>
+    <string name="guide_long_conn_title">App Bot Long-Connection (Recommended)</string>
+    <string name="guide_long_conn_steps">1. Create a custom enterprise app in the Feishu Open Platform and enable Bot capability.\n2. Grant scopes: im:message.p2p_msg:readonly and im:message:send_as_bot.\n3. Save App ID &amp; App Secret here and start the link, then enable \"Long Connection\" in Feishu Event Subscriptions for im.message.receive_v1 and publish the app.\n4. DM /whoami to the bot, save the returned tenant_key here, then add users in Access and reconnect.</string>
+    <string name="guide_long_conn_note">Note: When tenant_key is blank, only /whoami and /help work. Changing the app or tenant clears existing user grants.</string>
+    <string name="guide_webhook_title">Group Custom Bot Webhook</string>
+    <string name="guide_webhook_body_1">Add a Custom Bot to your target Feishu group and paste its Webhook URL. If keyword or signature security is enabled, fill in the matching prefix and signing secret. Switching to Webhook pauses auto-forward until you confirm the group in Settings.</string>
+    <string name="guide_webhook_body_2">Credentials are encrypted with Android Keystore. Changing the webhook marks pending items for the old target as failed so you can review and retry individually.</string>
+
+    <string name="dialog_switch_mode_title">Switch to %1$s?</string>
+    <string name="dialog_switch_to_webhook">Group members will see forwarded messages without per-user DM role restrictions. Switching waits for active sends, archives the old queue, and pauses auto-forward; existing SMS and user grants are preserved. Confirm the target group and masking rules before re-enabling auto-forward in Settings.</string>
+    <string name="dialog_switch_to_long_conn">Stops group forwarding and archives the old queue; existing SMS, webhook settings, and user grants are preserved. Start the bot link manually after switching; DM queries enforce user roles.</string>
+    <string name="action_confirm_switch">Switch</string>
+
+    <string name="conn_service_title">Direct Bot Service</string>
+    <string name="action_reconnect">Reconnect</string>
+    <string name="action_connect">Connect</string>
+    <string name="action_stop_service">Stop</string>
+    <string name="conn_creds_title">App Credentials (Encrypted)</string>
+    <string name="field_app_id">App ID</string>
+    <string name="placeholder_app_id">cli_xxxxxxxx</string>
+    <string name="field_app_secret">App Secret</string>
+    <string name="field_tenant_key">tenant_key (optional initially)</string>
+    <string name="placeholder_tenant_key">DM /whoami to bot</string>
+    <string name="action_test_creds">Test</string>
+    <string name="conn_creds_hint">Changing App ID or tenant_key clears existing grants. See Guide above for required scopes.</string>
+    <string name="conn_manage_users">Manage users, roles &amp; alerts</string>
+    <string name="pill_user_count">%1$d users</string>
+
+    <string name="webhook_paused_banner">Group auto-forward is paused. Confirm your target group and enable it in Settings.</string>
+    <string name="action_go_settings">Settings</string>
+    <string name="webhook_card_title">Group Webhook Bot</string>
+    <string name="field_webhook_url">Webhook URL</string>
+    <string name="err_webhook_https_only">Only official Feishu / Lark HTTPS URLs are supported</string>
+    <string name="field_signing_secret">Signing Secret (optional)</string>
+    <string name="field_prefix">Prefix / Keyword</string>
+    <string name="field_device_label">Device Name</string>
+    <string name="action_test_connection">Test</string>
+    <string name="webhook_dirty_hint">Unsaved changes. Save first before sending a test message.</string>
+    <string name="webhook_saved_hint">Credentials are encrypted with Keystore. See Guide above for details.</string>
+
+    <!-- Access & Alerts Tab -->
+    <string name="access_banner_webhook_mode">Currently in Group Webhook mode. Role access and admin DM alerts are inactive.</string>
+    <string name="access_banner_need_link">Bind tenant_key and start the link in Bot to activate DM commands and alerts.</string>
+    <string name="access_tab_users">Users (%1$d)</string>
+    <string name="access_tab_alerts">Alerts</string>
+    <string name="action_pick_directory">Directory</string>
+    <string name="action_add_manual">Add Manual</string>
+    <string name="filter_all_count">All (%1$d)</string>
+    <string name="filter_role_count">%1$s (%2$d)</string>
+    <string name="access_empty_title">No authorized Feishu users</string>
+    <string name="access_empty_role_title">No users in this role</string>
+    <string name="access_empty_sub">Pick from the org directory, or ask users to DM /whoami and add their open_id manually.</string>
+    <string name="access_empty_role_sub">Switch the filter above to view other roles.</string>
+    <string name="user_unnamed">Unnamed user</string>
+    <string name="user_regex_summary">Title: %1$s  ·  Body: %2$s</string>
+
+    <string name="sheet_commands_title">Roles &amp; DM Commands</string>
+    <string name="commands_roles_title">Role Scope</string>
+    <string name="commands_roles_body">• Admin: Full SMS history, paged search, delete local copy, toggle monitoring, live SMS push, daily heartbeat, and optional remote SMS.\n• Standard: Latest 5 SMS from the past 15 minutes.\n• Limited: Latest 5 SMS from the past 15 minutes matching assigned title or body regex.\n• All authorized users: Connectivity test and retry within their own visible scope.</string>
+    <string name="commands_general_title">General DM Commands</string>
+    <string name="commands_general_body">/help\n/whoami\n/sms [keyword]\n/detail &lt;msgId&gt; [page]\n/test\n/retry [msgId]\n/status</string>
+    <string name="commands_admin_title">Admin-Only Commands</string>
+    <string name="commands_admin_body">/history [page] [keyword]\n/delete &lt;msgId&gt;\n/monitor on | off\n/send &lt;number&gt; &lt;text&gt;\n/sendstatus &lt;taskId&gt;</string>
+    <string name="commands_footnote">/retry without an ID refreshes visible SMS; with an ID resends that message. Every command re-checks role, time window, and regex (title = first line of body). After reboot, reopen the app in foreground to resume the access service.</string>
+
+    <string name="dialog_revoke_title">Revoke user access?</string>
+    <string name="dialog_revoke_text">%1$s will no longer be able to query or retry SMS. Previously sent Feishu messages remain.</string>
+    <string name="action_revoke">Revoke</string>
+
+    <string name="sheet_edit_user">Edit Feishu User</string>
+    <string name="sheet_add_user">Add Feishu User</string>
+    <string name="field_open_id">Feishu open_id</string>
+    <string name="placeholder_open_id">ou_xxxxxxxx</string>
+    <string name="field_display_name">Display Name</string>
+    <string name="placeholder_display_name">e.g. On-call Ops</string>
+    <string name="label_assign_role">Role</string>
+    <string name="field_title_regex">Title regex (optional)</string>
+    <string name="placeholder_title_regex">e.g. Order|Ticket</string>
+    <string name="field_body_regex">Body regex (optional)</string>
+    <string name="placeholder_body_regex">e.g. (?i)bank</string>
+    <string name="hint_restricted_regex">Fill at least one; matching either allows access (RE2 syntax).</string>
+    <string name="action_save_grant">Save Grant</string>
+
+    <!-- Automation Panel -->
+    <string name="automation_admin_alerts_title">Admin Auto-Alerts</string>
+    <string name="automation_notify_sms_title">Notify admins on new SMS</string>
+    <string name="automation_notify_sms_sub">Pushes to enabled admins only; history imports are skipped</string>
+    <string name="automation_heartbeat_title">Daily heartbeat report</string>
+    <string name="automation_heartbeat_sub">Sent at local time without SMS body; catches up same day if offline</string>
+    <string name="automation_heartbeat_time_label">Daily report time</string>
+    <string name="automation_queue_label">Alert queue</string>
+    <string name="automation_queue_counts">Pending %1$d · Sent %2$d · Failed %3$d</string>
+    <string name="automation_no_admin_banner">No enabled admin yet. Assign an Admin in the Users tab.</string>
+
+    <string name="automation_remote_sms_title">Admin Remote SMS</string>
+    <string name="automation_remote_sms_on">Remote SMS sending enabled</string>
+    <string name="automation_remote_sms_off">Remote SMS sending disabled</string>
+    <string name="automation_remote_sms_sub">Uses default SIM &amp; SEND_SMS permission; carrier charges may apply</string>
+    <string name="automation_remote_sms_cmd">/send &lt;number&gt; &lt;text&gt;  ·  /sendstatus &lt;taskId&gt;</string>
+    <string name="automation_remote_sms_note">Submits directly via DM and returns a task ID; never auto-retries uncertain sends.</string>
+    <string name="dialog_heartbeat_time_title">Daily Heartbeat Time</string>
+
+    <!-- Directory Picker -->
+    <string name="directory_title">Select from Directory</string>
+    <string name="directory_loaded_summary">Loaded %1$d depts · %2$d users (save to grant)</string>
+    <string name="directory_search_hint">Filter loaded name, open_id, or dept</string>
+    <string name="directory_identity_changed">App or tenant changed. Close and reopen the directory.</string>
+    <string name="directory_help_text">Requires contact:contact.base:readonly, contact:user.base:readonly, contact:department.base:readonly, and directory data scope. If individually authorized users are missing, also grant contact:user.employee_id:readonly. Phone contacts permission is not needed.</string>
+    <string name="directory_section_depts">Departments (%1$d)</string>
+    <string name="directory_unnamed_dept">Unnamed department</string>
+    <string name="action_load_more_depts">Load more departments</string>
+    <string name="directory_section_members">Members (%1$d)</string>
+    <string name="directory_unnamed_member">Unnamed user</string>
+    <string name="action_load_more_members">Load more members</string>
+    <string name="action_load_more_scope">Load more scope</string>
+    <string name="directory_no_matches">No match in loaded items. Load more or open a department.</string>
+    <string name="directory_empty_scope">No users or departments returned. Tap ? above to check scopes, or add manually via /whoami.</string>
+    <string name="directory_groups_note">Scope also includes %1$d user groups (not expanded in this version).</string>
+    <string name="directory_limit_note">Page limit reached. Narrow down to a department or use /whoami.</string>
+
+    <!-- SIM Picker -->
+    <string name="action_grant_read">Allow</string>
+    <string name="sim_pick_prompt">Select an active SIM to enable monitoring.</string>
+    <string name="sim_saved_unverified">Saved SIM ID %1$d. Allow permission or refresh to view its name.</string>
+    <string name="sim_saved_inactive">Selected SIM is currently inactive (ID %1$d). Please choose another.</string>
+    <string name="sim_need_phone_perm">Allow Phone permission to list active physical SIMs and eSIMs.</string>
+    <string name="sim_list_unread">SIM list unavailable. Tap Refresh above.</string>
+    <string name="sim_none_active">No active SIMs reported by Android.</string>
+    <string name="sim_id_badge">ID %1$d</string>
+
+    <!-- Settings Tab -->
+    <string name="settings_tab_rules">Rules</string>
+    <string name="settings_tab_system">System</string>
+    <string name="settings_monitoring_title">Enable SMS monitoring</string>
+    <string name="settings_monitoring_sub">Archive and handle new SMS from the selected SIM only</string>
+    <string name="settings_rules_title">Forwarding &amp; Filters</string>
+    <string name="settings_redact_title">Mask 4–8 digit codes</string>
+    <string name="settings_redact_sub">Masks standalone numbers when forwarding; local copy stays intact</string>
+    <string name="settings_autoforward_title">Group Webhook auto-forward</string>
+    <string name="settings_autoforward_sub_access">Applies to Group Webhook mode only; enable after switching</string>
+    <string name="settings_autoforward_sub_webhook">Automatically send matching new SMS to the target group</string>
+    <string name="field_sender_filter">Sender filter</string>
+    <string name="field_body_filter">Body filter</string>
+    <string name="placeholder_match_all">All if blank</string>
+    <string name="settings_filter_hint">Both filters must match when set; applies to new SMS.</string>
+    <string name="action_save_rules">Save Rules</string>
+
+    <string name="settings_system_title">Permissions &amp; System</string>
+    <string name="label_notification_permission">Notifications</string>
+    <string name="label_environment">Environment</string>
+    <string name="env_android_api">Android %1$s / API %2$d</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_zh">中文</string>
+    <string name="language_en">English</string>
+    <string name="action_permissions">Permissions</string>
+    <string name="action_battery">Battery</string>
+    <string name="action_restore_notif">Restore Alert</string>
+    <string name="action_check_queue">Check Queue</string>
+
+    <string name="settings_local_data_title">Local SMS Data</string>
+    <string name="settings_local_data_sub">Raw copies stay on device; deleting only affects this app.</string>
+    <string name="action_import_short">Import</string>
+    <string name="settings_boundary_footer">OpenSMS v%1$s · Runtime &amp; compatibility</string>
+
+    <!-- ViewModel Notices & Localized Validation/API Errors -->
+    <string name="err_action_failed">Action failed. Please try again.</string>
+    <string name="err_sim_unavailable_settings">Selected SIM is unavailable. Choose an active SIM in Settings.</string>
+    <string name="err_select_sim_first">Select a SIM to monitor in Settings first.</string>
+    <string name="notice_fgs_restricted">System restricted the ongoing notification, but SMS broadcast monitoring is active. Reopen the app to retry.</string>
+    <string name="err_sim_refresh">This SIM is currently unavailable. Refresh the SIM list.</string>
+    <string name="err_settings_corrupt">Unable to decrypt settings. Restore a valid configuration first.</string>
+    <string name="err_webhook_url_invalid">Enter an official Feishu or Lark HTTPS Webhook URL.</string>
+    <string name="err_prefix_device_too_long">Prefix and device name can be at most 100 characters.</string>
+    <string name="err_config_too_long">One or more configuration fields are too long.</string>
+    <string name="notice_settings_saved">Settings saved</string>
+    <string name="err_save_valid_webhook">Save a valid Webhook URL first.</string>
+    <string name="webhook_test_message">%1$s\nConnection test succeeded\nDevice: %2$s\nThis message contains no SMS content.</string>
+    <string name="notice_webhook_test_sent">Test message sent to the bot group</string>
+    <string name="notice_import_done">Archived %1$d new messages (not auto-forwarded)</string>
+    <string name="err_mark_read_failed">Unable to update read status. Check device storage.</string>
+    <string name="notice_deleted_local">Deleted local copy; system SMS is unaffected</string>
+    <string name="notice_retry_queued">Added to delivery queue</string>
+    <string name="notice_record_changed">Record status changed. Refresh to check.</string>
+    <string name="notice_bridge_identity_saved">App or tenant saved and old grants cleared. Add users, then connect.</string>
+    <string name="notice_bridge_creds_saved">App credentials encrypted and saved. Reconnect if changed.</string>
+    <string name="err_directory_identity_changed">App or tenant changed. Re-pick the contact.</string>
+    <string name="err_max_users">At most 200 users can be configured.</string>
+    <string name="notice_grant_saved">User role saved and applied immediately</string>
+    <string name="notice_grant_removed">User access revoked</string>
+    <string name="notice_automation_saved">Admin alert and heartbeat settings saved</string>
+    <string name="err_remote_sms_needs_link">Switch to Long-Conn mode and restore valid settings first.</string>
+    <string name="err_send_sms_denied">SEND_SMS permission not granted; feature stays off.</string>
+    <string name="notice_remote_sms_on">Admins can now send SMS via /send</string>
+    <string name="notice_remote_sms_off">Admin remote SMS disabled</string>
+    <string name="err_restore_before_switch">Restore valid settings before switching connection mode.</string>
+    <string name="notice_mode_switched">Switched to %1$s. Old queue archived; link and auto-forward paused.</string>
+    <string name="notice_mode_unchanged">Already using %1$s</string>
+    <string name="err_bridge_enable_precheck">Switch to Bot mode and restore valid settings first.</string>
+    <string name="err_bridge_fgs_restricted">System blocked starting the service. Try again in the foreground.</string>
+    <string name="err_directory_reopen">App or tenant changed. Reopen the directory.</string>
+    <string name="err_directory_load_failed">Failed to load directory. Please retry.</string>
+
+    <!-- Backend Exception Translations -->
+    <string name="err_invalid_open_id">Enter a valid open_id for this Feishu app (starts with ou_).</string>
+    <string name="err_grant_name_too_long">Display name can be at most 80 characters.</string>
+    <string name="err_restricted_needs_regex">Limited users require at least one title or body regex.</string>
+    <string name="err_regex_too_long">Each regex can be at most 500 characters.</string>
+    <string name="err_invalid_regex">Invalid regex; RE2 syntax only (no lookarounds or backreferences).</string>
+    <string name="err_invalid_app_id">Enter a valid Feishu App ID.</string>
+    <string name="err_invalid_app_secret">Enter a valid Feishu App Secret (at least 16 chars, no spaces).</string>
+    <string name="err_invalid_tenant_key">Invalid tenant_key format; leave blank on initial setup.</string>
+    <string name="notice_bridge_test_ok">App credentials and long-connection endpoint verified. After connecting, DM /whoami first; authorized users can send /test to verify end-to-end.</string>
+    <string name="err_save_settings_failed">Unable to save settings.</string>
+    <string name="err_invalid_heartbeat_time">Heartbeat time must use HH:mm format, e.g. 09:00.</string>
+    <string name="err_directory_needs_tenant">Save valid app credentials and bind tenant_key first.</string>
+    <string name="err_directory_invalid_dept">Invalid department ID.</string>
+    <string name="err_directory_invalid_cursor">Invalid directory pagination cursor.</string>
+    <string name="err_directory_page_limit">Directory response exceeded page size limit.</string>
+    <string name="err_directory_incomplete_page">Incomplete directory pagination response. Refresh and try again.</string>
+    <string name="err_feishu_invalid_ws_url">Invalid Feishu long-connection URL.</string>
+    <string name="err_feishu_missing_service_id">Feishu did not return a service ID.</string>
+    <string name="err_feishu_invalid_token">Invalid Feishu access token.</string>
+    <string name="err_feishu_empty_response">Empty response from Feishu.</string>
+    <string name="err_feishu_response_too_large">Feishu response exceeded size limit.</string>
+    <string name="err_feishu_invalid_http_response">Invalid Feishu response (HTTP %1$s).</string>
+    <string name="err_feishu_api_error">Feishu API error (HTTP %1$s / code %2$s). Check credentials, scopes, and app release status.</string>
+    <string name="err_webhook_invalid">Invalid webhook URL.</string>
+    <string name="err_server_empty_response">Empty server response.</string>
+    <string name="err_server_response_too_large">Server response exceeded size limit.</string>
+    <string name="err_network_retry">Network error or timeout; waiting to retry.</string>
+    <string name="err_feishu_unrecognized_response">Unrecognized Feishu response.</string>
+    <string name="err_feishu_invalid_json">Feishu returned invalid JSON.</string>
+    <string name="err_webhook_sign_failed">Signature check failed: verify secret and device clock (19021).</string>
+    <string name="err_webhook_ip_denied">Rejected by bot IP allowlist (19022).</string>
+    <string name="err_webhook_keyword_missing">Message missing required bot keyword (19024).</string>
+    <string name="err_webhook_http">HTTP %1$s: check network and bot settings.</string>
+    <string name="err_webhook_rate_limited">Bot rate limited (%1$s); retrying shortly.</string>
+    <string name="err_webhook_rejected">Feishu rejected request (%1$s); check bot settings.</string>
+</resources>

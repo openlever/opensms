@@ -1,17 +1,26 @@
 # Changelog
 
-本文件记录「短信桥（SMS Bridge）」各版本的关键功能与兼容性变更。
+本文件记录 **OpenSMS** 各版本的关键功能与兼容性变更。  
+This file documents notable features and compatibility changes across **OpenSMS** releases.
 
 ## [Unreleased]
 
+### Added
+- 完整中英双语国际化支持：新增英文默认资源（`res/values/strings.xml`）与简体中文资源（`res/values-zh/strings.xml`），支持应用内一键切换「跟随系统 / 中文 / English」并集成 Android 13+ 系统级应用语言偏好。
+- 新增 **Material You 自适应与单色主题启动图标**，适配现代 Android 桌面动态取色与图标形状。
+- 新增标签触发的 GitHub Releases 自动构建发布工作流（[`.github/workflows/release.yml`](.github/workflows/release.yml)），自动运行单元测试、Android Lint、Debug/Release APK 构建（支持可选 `OPENSMS_STORE_*` / `OPENSMS_KEY_*` 密钥签名，未配置时自动回退为未签名 Release + Debug APK）并生成 `SHA256SUMS.txt` 校验和。
+- 新增全量英文文档（[`README.en.md`](README.en.md)）、开源行为准则（[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)）以及中英双语 Issue / PR 模板。
+
 ### Changed
+- 项目正式更名为 **OpenSMS**，同步迁移仓库地址至 `openlever/opensms`、Android 包名与 `applicationId` 至 `io.github.openlever.opensms`，并将 Release 签名环境变量统一更名为 `OPENSMS_*`。
+- 加固 GitHub Actions CI 防滥用与供应链安全（[`.github/workflows/android.yml`](.github/workflows/android.yml)）：启用 Gradle Wrapper 校验和验证、敏感文件/硬编码 Webhook 拦截、路径过滤、草稿 PR 跳过、并发取消、严格超时与最小权限收敛。
 - 全面重构 Material 3 界面布局与视觉层次，解决各页面卡片堆叠导致的超长纵向滚动问题：
   - 新增上下文 `TopAppBar` 与自适应布局（宽屏/横屏自动切换左侧 `NavigationRail` 及双列概览）。
   - 「机器人」页改为分段切换与顶置直连服务控制卡，密钥框内置显隐开关，详细配置步骤收口至底部指南 Sheet。
   - 「权限」页移除重复的连接面板，拆分为「用户授权」与「通知与发信」双分段，私聊命令表与新增/编辑表单改用 `ModalBottomSheet`。
   - 「设置」页拆分为「监听与规则」与「权限与后台」双分段，SIM 选择压缩为单行高亮条目，过滤规则采用双列输入。
   - 「短信」页提升列表信息密度，详情弹窗升级为 `ModalBottomSheet` 并固定底部操作栏。
-- 整理开源仓库规范：新增 MIT `LICENSE`、`SECURITY.md`、`CONTRIBUTING.md`、Issue/PR 模板、Dependabot 与新版 `README.md`。
+- 整理开源仓库规范：新增 MIT `LICENSE`、`SECURITY.md`、`CONTRIBUTING.md`、Dependabot 与新版双语 `README.md` / `README.en.md`。
 
 ### Removed
 - 移除内部开发过程文档、调试包校验记录与已废弃的 v1.1 `bridge/` 参考目录。

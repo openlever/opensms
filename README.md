@@ -1,17 +1,19 @@
 <div align="center">
 
-# 短信桥 · SMS Bridge
+# OpenSMS
 
-**Android 原生单卡短信归档与飞书应用机器人零服务端桥接工具**
+**简体中文** · [English](README.en.md)
+
+**开源短信桥 · Android 原生单卡短信归档与飞书机器人零服务端桥接工具**
 
 无需部署公网服务器，将可信 Android 手机上指定 SIM 卡的新短信加密归档到本机，<br/>
 并通过飞书企业自建应用长连接按角色受控推送、查询或发信。
 
 <p>
-  <a href="https://github.com/openlever/get_sms/stargazers"><img src="https://img.shields.io/github/stars/openlever/get_sms?style=for-the-badge&logo=github&color=0F766E" alt="GitHub Stars" /></a>
-  <a href="https://github.com/openlever/get_sms/network/members"><img src="https://img.shields.io/github/forks/openlever/get_sms?style=for-the-badge&logo=github&color=115E59" alt="GitHub Forks" /></a>
-  <a href="https://github.com/openlever/get_sms/issues"><img src="https://img.shields.io/github/issues/openlever/get_sms?style=for-the-badge&logo=github&color=0D9488" alt="GitHub Issues" /></a>
-  <a href="https://github.com/openlever/get_sms/releases"><img src="https://img.shields.io/github/v/release/openlever/get_sms?style=for-the-badge&include_prereleases&color=0284C7" alt="Latest Release" /></a>
+  <a href="https://github.com/openlever/opensms/stargazers"><img src="https://img.shields.io/github/stars/openlever/opensms?style=for-the-badge&logo=github&color=0F766E" alt="GitHub Stars" /></a>
+  <a href="https://github.com/openlever/opensms/network/members"><img src="https://img.shields.io/github/forks/openlever/opensms?style=for-the-badge&logo=github&color=115E59" alt="GitHub Forks" /></a>
+  <a href="https://github.com/openlever/opensms/issues"><img src="https://img.shields.io/github/issues/openlever/opensms?style=for-the-badge&logo=github&color=0D9488" alt="GitHub Issues" /></a>
+  <a href="https://github.com/openlever/opensms/releases"><img src="https://img.shields.io/github/v/release/openlever/opensms?style=for-the-badge&include_prereleases&color=0284C7" alt="Latest Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-475569?style=for-the-badge" alt="MIT License" /></a>
 </p>
 
@@ -19,7 +21,7 @@
   <img src="https://img.shields.io/badge/Android-API%2029--36-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android API 29-36" />
   <img src="https://img.shields.io/badge/Kotlin-2.1-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin 2.1" />
   <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose Material 3" />
-  <a href="https://github.com/openlever/get_sms/actions/workflows/android.yml"><img src="https://img.shields.io/github/actions/workflow/status/openlever/get_sms/android.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=Android%20CI" alt="Android CI" /></a>
+  <a href="https://github.com/openlever/opensms/actions/workflows/android.yml"><img src="https://img.shields.io/github/actions/workflow/status/openlever/opensms/android.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=Android%20CI" alt="Android CI" /></a>
 </p>
 
 <p>
@@ -33,14 +35,14 @@
   <a href="#star-history">⭐ Star History</a>
 </p>
 
-<p><strong>⭐ 如果「短信桥」帮你省去了一台长期维护的公网转发服务器，欢迎点击右上角 <a href="https://github.com/openlever/get_sms">Star</a> 支持项目持续迭代！</strong></p>
+<p><strong>⭐ 如果 OpenSMS 帮你省去了一台长期维护的公网转发服务器，欢迎点击右上角 <a href="https://github.com/openlever/opensms">Star</a> 支持项目持续迭代！</strong></p>
 
 </div>
 
 ---
 
 > [!NOTE]
-> **当前版本 `v1.6.0`（`versionCode 8`）** · 最低支持 Android 10（API 29），`compileSdk 36.1` / `targetSdk 36` · 面向可信手机持有人通过侧载 / ADB 自用或小团队内部部署。项目不预置共享应用密钥，全部凭据保留在本机。
+> **当前版本 `v1.6.0`（`versionCode 8`）** · 应用包名 `io.github.openlever.opensms` · 最低支持 Android 10（API 29），`compileSdk 36.1` / `targetSdk 36` · 面向可信手机持有人通过侧载 / ADB 自用或小团队内部部署。项目不预置共享应用密钥，全部凭据保留在本机。
 
 <a id="features"></a>
 
@@ -49,12 +51,14 @@
 | 能力模块 | 核心特性说明 |
 | --- | --- |
 | 📶 **指定单卡精准监听** | 按 Android 系统订阅 ID 监听单张已启用的实体 SIM 或 eSIM，忽略其他卡槽及无法确认来源的短信；自动合并长短信、按发送者/正文/时间/订阅去重，并本地 Room 归档（列表展示搜索结果最近 500 条；手动历史导入最多 1000 条且仅归档不触发推送）。 |
-| ⚡ **零服务端飞书长连接** | 手机端原生 OkHttp WebSocket 直连飞书开放平台（支持心跳、protobuf 分片合包与断线重连，不依赖外部服务器），无需公网主机、域名或回调 URL。 |
+| ⚡ **零服务端飞书长连接** | 手机端原生 OkHttp WebSocket 直连飞书开放平台（当前默认对接中国区 `open.feishu.cn`，支持心跳、protobuf 分片合包与断线重连，不依赖外部服务器），无需公网主机、域名或回调 URL。 |
 | 🔐 **三类角色 + RE2 正则鉴权** | 内置「管理员 / 普通用户 / 限定用户」分级访问控制，未登记用户默认拒绝；限定用户基于线性时间 [RE2/J](https://github.com/google/re2j) 引擎按标题（正文首行）或正文正则过滤；支持组织通讯录内存分页选人（固定 `open_id`）及手动登记，每次查询与重试均重新鉴权。 |
 | 🔔 **管理员推送与每日心跳** | 长连接默认向所有已启用管理员私聊推送新短信，并按手机本地时间（默认 `09:00`，可在「权限」页调整或关闭）发送每日心跳（按本地日期去重，不含短信正文）。所有飞书消息统一采用 **Card 2.0** 纯文本组件，默认对独立 4–8 位数字脱敏（本机仍保留原文）。 |
 | 📤 **可选管理员 `/send` 发信** | 默认关闭；经手机持有人显式开启并授予 `SEND_SMS` 后，管理员可通过 `/send 号码 正文` 经系统默认短信 SIM 直接提交，并配合 `/sendstatus 任务ID` 查询分段系统回执；按命令 ID 原子幂等，不自动重发。 |
 | 🪝 **群 Webhook 单向备选** | 完整保留飞书 / Lark 群自定义机器人 Webhook 模式，支持官方 HTTPS 地址校验、签名、关键词前缀、设备标签、发送者/正文包含过滤、最多 8 次持久退避重试与人工重试；与长连接**互斥运行**，凭据独立保存。 |
-| 🎨 **本地加密与紧凑 M3 界面** | App Secret、Webhook 密钥与角色授权列表均由 Android Keystore（AES-GCM）本机加密并关闭云备份/设备迁移；纯原生 Jetpack Compose Material 3（无 WebView），五大紧凑单屏运维页面，支持深色模式、Android 12+ 动态取色、大字号缩放与横屏 `NavigationRail`。 |
+| 🌐 **中英双语国际化** | 完整内置英文（默认）与简体中文双语资源，支持应用内一键切换「跟随系统 / 中文 / English」，并集成 Android 13+ 系统级「应用语言」偏好设置。 |
+| 🎨 **本地加密、M3 界面与自适应图标** | App Secret、Webhook 密钥与角色授权列表均由 Android Keystore（AES-GCM）本机加密并关闭云备份/设备迁移；纯原生 Jetpack Compose Material 3（无 WebView），五大紧凑单屏运维页面，配备 **Material You 自适应与单色主题图标**，支持深色模式、Android 12+ 动态取色、大字号缩放与横屏 `NavigationRail`。 |
+| 🚀 **自动化 CI 与 GitHub Releases** | 内置防滥用安全门禁 CI（[`.github/workflows/android.yml`](.github/workflows/android.yml)）与标签触发的自动发版工作流（[`.github/workflows/release.yml`](.github/workflows/release.yml)），自动运行测试、Lint、APK 构建并附带 `SHA256SUMS.txt` 校验和。 |
 
 ---
 
@@ -67,30 +71,30 @@
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/images/overview-light.png" alt="概览（浅色）" width="240" /><br/>
+      <img src="docs/images/zh/overview-light.png" alt="概览（浅色）" width="240" /><br/>
       <sub><b>概览（浅色）</b> · 状态主卡、指标条与检查清单</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/images/overview-dark.png" alt="概览（深色）" width="240" /><br/>
+      <img src="docs/images/zh/overview-dark.png" alt="概览（深色）" width="240" /><br/>
       <sub><b>概览（深色）</b> · 原生 Material 3 深色主题</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/images/messages-detail.png" alt="短信归档与详情" width="240" /><br/>
+      <img src="docs/images/zh/messages-detail.png" alt="短信归档与详情" width="240" /><br/>
       <sub><b>短信归档</b> · 筛选列表与底部详情 Sheet</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/images/connections.png" alt="飞书连接" width="240" /><br/>
+      <img src="docs/images/zh/connections.png" alt="飞书连接" width="240" /><br/>
       <sub><b>飞书连接</b> · 双模式分段切换与本机加密凭据</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/images/access.png" alt="权限与通知" width="240" /><br/>
+      <img src="docs/images/zh/access.png" alt="权限与通知" width="240" /><br/>
       <sub><b>权限与通知</b> · 用户授权、心跳与远程发信</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/images/settings.png" alt="系统设置" width="240" /><br/>
-      <sub><b>系统设置</b> · 单卡 SIM 选择与脱敏过滤规则</sub>
+      <img src="docs/images/zh/settings.png" alt="系统设置" width="240" /><br/>
+      <sub><b>系统设置</b> · 系统权限、中英双语切换与本地数据</sub>
     </td>
   </tr>
 </table>
@@ -163,11 +167,11 @@ flowchart LR
 
 ## 🚀 快速开始
 
-部署「短信桥」只需三步：
+部署 **OpenSMS** 只需三步：
 
-1. **安装 APK**：从 [Releases](https://github.com/openlever/get_sms/releases) 获取或本地构建 Debug / Release APK，通过 ADB 安装到目标 Android 手机。
+1. **安装 APK**：从 [GitHub Releases](https://github.com/openlever/opensms/releases) 下载并校验 `SHA256SUMS.txt`，或在本地构建 Debug / Release APK，通过 ADB 安装到目标 Android 手机。
 2. **配置飞书通道**：在 APK「机器人」页选择 **应用机器人长连接（默认）** 或 **群自定义机器人 Webhook（备选）** 并保存凭据。
-3. **选择 SIM 并开启监听**：在「设置 → 监听 SIM」授予 SIM 列表权限、选中目标卡槽，再开启短信监听与必要的通知/后台保活设置。
+3. **选择 SIM 并开启监听**：在「设置 → 监听 SIM」授予 SIM 列表权限、选中目标卡槽（也可在设置页随时切换界面语言），再开启短信监听与必要的通知/后台保活设置。
 
 按需展开详细配置步骤：
 
@@ -220,6 +224,9 @@ flowchart LR
 `RECEIVE_SMS` 与 `READ_SMS` 属于 Android 的 *hard restricted* 权限，部分手机自带安装器默认不允许普通侧载 APK 获得此类权限。在自有测试或自用设备上，推荐使用支持受限权限白名单的 ADB 安装命令：
 
 ```sh
+# 若从 GitHub Releases 下载，建议先校验 SHA-256
+sha256sum -c SHA256SUMS.txt
+
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -230,8 +237,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 </details>
 
 <details>
-<summary><strong>⬆️ 从旧版升级注意事项（含升级至 v1.6.0）</strong></summary>
+<summary><strong>⬆️ 从旧版升级注意事项（含包名迁移与 v1.6.0）</strong></summary>
 
+- **包名迁移至 `io.github.openlever.opensms`**：OpenSMS 使用新的应用包名，无法直接覆盖安装早期使用旧包名的历史构建；如从旧包名迁移，请全新安装 OpenSMS 并重新配置飞书凭据与监听 SIM，确认无误后再卸载旧版。
 - **升级到 v1.6.0**：首次启动后监听会自动处于暂停状态，进入「设置」选中要监听的单张 SIM 并重新开启即可。既有的历史短信、队列记录、机器人凭据与角色授权全部保留。
 - **更换卡槽或 eSIM**：单卡监听按 Android 订阅 ID 绑定，只影响之后收到的新短信。如果换卡或切换 eSIM 配置导致系统分配了新的订阅 ID，请重新选卡。
 - **升级自 v1.5.0**：数据库 v5 迁移会清理旧版未确认的 `/send` / `/confirm` / `/cancel` 草稿，避免升级后误自动发送手机短信；如需发送，重新发送一条 `/send` 命令即可。
@@ -297,7 +305,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 | 状态 | 覆盖范围 |
 | --- | --- |
-| ✅ **已完成自动化与模拟器验证** | Debug 与 R8 混淆 Release APK 构建通过；**90 项 JVM 单元测试全部通过**（0 失败 / 0 跳过，覆盖签名、URL 校验、脱敏、UTF-8/JSON 大小限制、错误分类、单卡订阅、角色权限、通知、心跳、Card 2.0 与直接发信策略）；Android Lint 0 错误；**11 项 Android 设备测试源码编译通过**；Android 16 模拟器已完成浅/深色、1.3x 字体缩放与横屏界面验收。 |
+| ✅ **已完成自动化与模拟器验证** | Debug 与 R8 混淆 Release APK 构建通过；JVM 单元测试全部通过（覆盖签名、URL 校验、脱敏、UTF-8/JSON 大小限制、错误分类、单卡订阅、角色权限、通知、心跳、Card 2.0 与直接发信策略）；Android Lint 0 错误；Android 设备测试源码编译通过；Android 16 模拟器已完成浅/深色、1.3x 字体缩放与横屏界面验收。 |
 | ⏳ **尚未完成真机实测（不作宣称）** | 物理双卡真机长周期收信与换卡联调、真实组织通讯录手机端拉取验收、真实运营商 `/send` 扣费发信回归、多厂商省电与 API 29–37 全矩阵真机测试，以及正式签名与商店上架审核。 |
 
 ---
@@ -309,11 +317,13 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ### 技术栈与仓库结构
 
 - **技术栈**：Kotlin `2.1.20` · Jetpack Compose BOM `2025.06.01`（Material 3）· Room `2.7.2` · WorkManager `2.10.1` · OkHttp `4.12.0` · RE2/J `1.8` · Gradle Wrapper `8.13`（SHA-256 校验）
-- **CI 验证**：GitHub Actions（[`.github/workflows/android.yml`](.github/workflows/android.yml)）在每次 `push` / `pull_request` 上自动运行单元测试、Lint、Debug 与 Release R8 构建以及 AndroidTest 编译。
+- **CI 与自动发版**：
+  - [`.github/workflows/android.yml`](.github/workflows/android.yml)：在每次 `push` / `pull_request` 上自动运行 Gradle Wrapper 校验、密钥/二进制拦截、单元测试、Android Lint、Debug 与 Release R8 构建以及 AndroidTest 编译。
+  - [`.github/workflows/release.yml`](.github/workflows/release.yml)：推送 `v*` 标签或手动触发 `workflow_dispatch` 时，自动验证并构建 APK 与 `SHA256SUMS.txt` 发布至 GitHub Releases。
 
 ```text
-get_sms/
-├── app/src/main/java/io/github/smsbridge/
+opensms/
+├── app/src/main/java/io/github/openlever/opensms/
 │   ├── core/       # 签名、URL 校验、过滤、脱敏、指纹去重与退避策略
 │   ├── data/       # Room 数据库（v5）、短信仓库与 Keystore AES-GCM 设置存储
 │   ├── network/    # 飞书 HTTPS 客户端、Card 2.0 构建与错误分类
@@ -322,13 +332,17 @@ get_sms/
 │   ├── work/       # WorkManager 唯一串行队列、延迟唤醒与周期恢复
 │   ├── access/     # 手机直连 WebSocket、事件确认、角色鉴权与命令回复
 │   └── ui/         # Material 3 五页面（概览 / 短信 / 机器人 / 权限 / 设置）与 ViewModel
+├── app/src/main/res/
+│   ├── values/     # 英文默认文案、主题与配置
+│   ├── values-zh/  # 简体中文国际化文案
+│   └── mipmap*/    # Material You 自适应与单色主题图标资源
 ├── app/schemas/    # Room 数据库 1–5 版本 Schema 导出
 ├── scripts/        # 飞书 Protobuf 测试向量生成脚本
 └── docs/images/    # README 界面预览截图
 ```
 
 <details>
-<summary><strong>🔧 展开查看本地构建 Debug / 签名 Release APK 命令</strong></summary>
+<summary><strong>🔧 展开查看本地构建 Debug / 签名 Release APK 与自动发版说明</strong></summary>
 
 #### 环境要求
 
@@ -353,11 +367,20 @@ Windows 请使用 `gradlew.bat`。构建产物位于 `app/build/outputs/apk/debu
 默认 `./gradlew assembleRelease` 输出未签名 APK。如需签名，可在 Android Studio 使用 *Generate Signed Bundle / APK*，或在本机安全环境中通过环境变量注入密钥库信息（**切勿将密码或 `.jks` 文件提交至仓库**）：
 
 ```sh
-export SMS_BRIDGE_STORE_FILE=/absolute/path/release.jks
-export SMS_BRIDGE_KEY_ALIAS=your-key-alias
-# 请在本地安全环境中设置 SMS_BRIDGE_STORE_PASSWORD 与 SMS_BRIDGE_KEY_PASSWORD
+export OPENSMS_STORE_FILE=/absolute/path/release.jks
+export OPENSMS_KEY_ALIAS=your-key-alias
+# 请在本地安全环境中设置 OPENSMS_STORE_PASSWORD 与 OPENSMS_KEY_PASSWORD
 ./gradlew assembleRelease
 ```
+
+#### 通过 GitHub Actions 自动发布 Release
+
+推送符合语义化格式的标签（如 `git tag v1.6.0 && git push origin v1.6.0`）或在 Actions 页面手动运行 `Release` 工作流，即会自动运行校验、单元测试、Lint 与构建并发布 GitHub Release（附带 APK 与 `SHA256SUMS.txt`）。如需 CI 输出已签名的 Release APK，可在仓库 Secrets 中同时配置以下 4 项（未配置时自动回退为未签名 Release APK + Debug APK）：
+
+- `OPENSMS_STORE_BASE64`（`.jks` 密钥库的 Base64 编码）
+- `OPENSMS_STORE_PASSWORD`
+- `OPENSMS_KEY_ALIAS`
+- `OPENSMS_KEY_PASSWORD`
 
 </details>
 
@@ -367,10 +390,12 @@ export SMS_BRIDGE_KEY_ALIAS=your-key-alias
 
 ## 🤝 参与贡献与文档
 
+- 英文文档见 [README.en.md](README.en.md)
 - 变更记录见 [CHANGELOG.md](CHANGELOG.md)
 - 贡献指南见 [CONTRIBUTING.md](CONTRIBUTING.md)
+- 行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 - 安全策略与漏洞私密上报见 [SECURITY.md](SECURITY.md)
-- 欢迎通过 [GitHub Issues](https://github.com/openlever/get_sms/issues) 提交真机适配反馈或功能建议（请务必脱敏，**严禁**公开密钥、Webhook 或真实短信正文）。
+- 欢迎通过 [GitHub Issues](https://github.com/openlever/opensms/issues) 提交真机适配反馈或功能建议（请务必脱敏，**严禁**公开密钥、Webhook 或真实短信正文）。
 
 ---
 
@@ -378,15 +403,15 @@ export SMS_BRIDGE_KEY_ALIAS=your-key-alias
 
 ## ⭐ Star History
 
-如果这个项目对你有所帮助，欢迎点亮右上角 **Star** ⭐，让更多需要零服务端飞书短信桥接的开发者看到它！
+如果 OpenSMS 对你有所帮助，欢迎点亮右上角 **Star** ⭐，让更多需要零服务端飞书短信桥接的开发者看到它！
 
 <div align="center">
 
-<a href="https://star-history.com/#openlever/get_sms&Date">
+<a href="https://star-history.com/#openlever/opensms&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=openlever/get_sms&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=openlever/get_sms&type=Date" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=openlever/get_sms&type=Date" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=openlever/opensms&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=openlever/opensms&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=openlever/opensms&type=Date" />
   </picture>
 </a>
 

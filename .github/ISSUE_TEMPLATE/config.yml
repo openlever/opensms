@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 安全漏洞私密披露
-    url: https://github.com/openlever/get_sms/security/advisories/new
-    about: 如涉及鉴权绕过或密钥风险，请勿在公开 Issue 披露，点击此处私密上报
+  - name: Security Vulnerability (Private) / 安全漏洞私密披露
+    url: https://github.com/openlever/opensms/security/advisories/new
+    about: Please do not report security vulnerabilities publicly. Click here for private advisory reporting. / 如涉及鉴权绕过或密钥风险，请勿公开披露，点击此处私密上报。
+  - name: Documentation & Quick Start / 文档与快速开始
+    url: https://github.com/openlever/opensms#readme
+    about: Read setup guides, command reference, and system limits before filing an issue. / 提交 Issue 前请先查看配置指南、命令说明与系统限制。

@@ -1,0 +1,459 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OpenSMS</string>
+
+    <!-- Navigation & Screen Titles -->
+    <string name="nav_overview">概览</string>
+    <string name="nav_inbox">短信</string>
+    <string name="nav_bot">机器人</string>
+    <string name="nav_access">权限</string>
+    <string name="nav_settings">设置</string>
+
+    <string name="title_inbox">短信归档</string>
+    <string name="title_connections">飞书连接</string>
+    <string name="title_access">权限与通知</string>
+    <string name="title_settings">系统设置</string>
+    <string name="inbox_count_pill">%1$d 条</string>
+
+    <!-- Common Actions & Labels -->
+    <string name="action_done">完成</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_close">关闭</string>
+    <string name="action_save">保存</string>
+    <string name="action_save_changes">保存修改</string>
+    <string name="action_save_config">保存配置</string>
+    <string name="action_delete">删除</string>
+    <string name="action_import">导入</string>
+    <string name="action_guide">指南</string>
+    <string name="action_commands">命令</string>
+    <string name="action_stop">停止</string>
+    <string name="action_start">开启</string>
+    <string name="action_switch">切换</string>
+    <string name="action_configure">去配置</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_allow">授权</string>
+    <string name="action_select">选择</string>
+    <string name="action_got_it">知道了</string>
+    <string name="action_app_settings">应用设置</string>
+    <string name="action_details">说明</string>
+
+    <!-- Connection Modes & Roles -->
+    <string name="mode_app_long_connection">应用机器人长连接</string>
+    <string name="mode_group_webhook">群机器人 Webhook</string>
+    <string name="mode_tab_long_conn">应用长连接</string>
+    <string name="mode_tab_webhook">群 Webhook</string>
+    <string name="mode_pill_long_conn">长连接</string>
+    <string name="mode_pill_webhook">群 Webhook</string>
+
+    <string name="role_admin">管理员</string>
+    <string name="role_normal">普通用户</string>
+    <string name="role_restricted">限定用户</string>
+    <string name="role_disabled_suffix">%1$s · 已停用</string>
+
+    <!-- Delivery States -->
+    <string name="delivery_sent">已送达</string>
+    <string name="delivery_pending">待发送</string>
+    <string name="delivery_sending">发送中</string>
+    <string name="delivery_failed">发送失败</string>
+    <string name="delivery_filtered">已过滤</string>
+    <string name="delivery_archived">仅归档</string>
+
+    <!-- Common Status Pills -->
+    <string name="status_granted">已授权</string>
+    <string name="status_missing">待授权</string>
+    <string name="status_not_granted">未授权</string>
+    <string name="status_on">已开启</string>
+    <string name="status_off">已关闭</string>
+    <string name="status_running">已开启</string>
+    <string name="status_stopped">未运行</string>
+    <string name="status_needs_setup">待配置</string>
+    <string name="status_link_active">直连已开启</string>
+    <string name="status_configured_idle">已配置 · 未启动</string>
+    <string name="status_autoforward_on">自动汇报已开</string>
+    <string name="status_autoforward_paused">自动汇报已暂停</string>
+    <string name="status_unselected">待选择</string>
+    <string name="status_none_added">待添加</string>
+    <string name="status_configured">已配置</string>
+    <string name="value_not_set">未设置</string>
+    <string name="state_enabled_inline">已开启</string>
+    <string name="state_disabled_inline">未开启</string>
+
+    <!-- Content Descriptions -->
+    <string name="cd_hide_secret">隐藏内容</string>
+    <string name="cd_show_secret">显示内容</string>
+    <string name="cd_runtime_info">运行边界说明</string>
+    <string name="cd_runtime_version">运行边界与版本</string>
+    <string name="cd_clear_search">清除搜索</string>
+    <string name="cd_clear">清除</string>
+    <string name="cd_has_error">包含错误详情</string>
+    <string name="cd_edit_user">编辑用户</string>
+    <string name="cd_revoke_user">撤销授权</string>
+    <string name="cd_directory_back">返回上一级</string>
+    <string name="cd_directory_refresh">刷新并更新凭证</string>
+    <string name="cd_directory_help">通讯录权限要求</string>
+
+    <!-- MainActivity Permissions -->
+    <string name="perm_sms_denied">未获得接收短信权限，请在应用设置中授权；安装器限制也可能导致无法授予。</string>
+    <string name="perm_notification_denied">通知权限未开启，可在应用设置中启用，以查看常驻监听状态。</string>
+    <string name="perm_history_denied">读取短信权限未获得，历史短信无法导入；新短信监听使用独立权限。</string>
+    <string name="perm_sim_denied">选择监听 SIM 需要电话权限来读取已启用的 SIM 列表。</string>
+
+    <!-- Foreground Services -->
+    <string name="notif_channel_monitor_name">短信监听状态</string>
+    <string name="notif_channel_monitor_desc">显示用户开启的短信接收与飞书通知状态</string>
+    <string name="notif_monitor_title">OpenSMS 正在监听</string>
+    <string name="notif_monitor_text">处理所选 SIM 收到的新短信 · 点击管理</string>
+    <string name="notif_monitor_action_stop">停止监听</string>
+
+    <string name="notif_channel_access_name">飞书用户权限服务</string>
+    <string name="notif_access_title">飞书机器人直连运行中</string>
+    <string name="notif_access_text">管理员通知、每日心跳与授权私聊 · 点击管理</string>
+    <string name="notif_access_action_stop">停止服务</string>
+
+    <!-- Bridge Live States -->
+    <string name="bridge_state_idle">服务未运行；点击开启或恢复连接</string>
+    <string name="bridge_state_idle_short">服务未运行</string>
+    <string name="bridge_state_stopped">直连已停止，请在应用内恢复连接</string>
+    <string name="bridge_state_stopped_short">直连已停止</string>
+    <string name="bridge_state_connecting">正在连接飞书…</string>
+    <string name="bridge_state_connecting_short">正在连接飞书…</string>
+    <string name="bridge_state_connected_unbound">飞书已直连；先私聊 /whoami，再绑定租户与添加用户</string>
+    <string name="bridge_state_connected">飞书已直连，等待私聊命令</string>
+    <string name="bridge_state_connected_short">飞书已直连</string>
+    <string name="bridge_state_queue_retry">命令队列暂不可用，稍后自动重试</string>
+    <string name="bridge_state_queue_retry_short">命令队列重试中</string>
+    <string name="bridge_state_retrying">直连暂不可用，%1$s秒后重试；请检查网络、凭据与事件长连接设置</string>
+    <string name="bridge_state_retrying_short">%1$s秒后重试</string>
+
+    <!-- Overview Tab -->
+    <string name="banner_storage_error">无法解密本机配置。监听已关闭，请重新保存机器人与规则。</string>
+    <string name="sim_sub_id_format">订阅 ID %1$d</string>
+    <string name="overview_no_sim">未选 SIM</string>
+    <string name="hero_sim_unavailable">所选 SIM 不可用</string>
+    <string name="hero_monitoring_on">短信监听运行中</string>
+    <string name="hero_need_sms_perm">需要短信权限</string>
+    <string name="hero_select_sim">请先选择监听 SIM</string>
+    <string name="hero_monitoring_paused">短信监听已暂停</string>
+    <string name="hero_sub_select_sim">前往「设置」选卡后再开启监听</string>
+    <string name="hero_sub_need_perm">首次开启需授予接收短信权限</string>
+    <string name="hero_sub_paused">开启后自动归档并按规则通知或转发</string>
+    <string name="hero_sub_access_notify">归档后通知管理员 · 支持私聊查询</string>
+    <string name="hero_sub_access_local">本地归档 · 管理员推送已关闭</string>
+    <string name="hero_sub_webhook_paused">仅本地归档 · 群自动汇报已暂停</string>
+    <string name="hero_sub_webhook_missing">仅本地归档 · 尚未配置群 Webhook</string>
+    <string name="hero_sub_webhook_active">按已保存规则转发新短信，断网自动重试</string>
+    <string name="action_pick_sim">选卡</string>
+
+    <string name="metric_archived">已归档</string>
+    <string name="metric_sent">已送达</string>
+    <string name="metric_pending_failed">待处理/失败</string>
+    <string name="metric_pending">待处理</string>
+
+    <string name="action_setup_bot">配置飞书</string>
+    <string name="action_view_inbox">查看短信</string>
+
+    <string name="overview_checklist_title">连接与权限检查</string>
+    <string name="label_monitored_sim">监听 SIM</string>
+    <string name="label_sms_permission">接收短信权限</string>
+    <string name="label_authorized_users">已授权用户</string>
+    <string name="overview_users_summary">%1$d 人 · 管理员 %2$d</string>
+    <string name="label_digit_masking">数字脱敏</string>
+    <string name="overview_boundary_hint">后台接收依赖系统广播、省电策略与敏感短信限制</string>
+
+    <!-- Runtime Boundary Sheet & Dialogs -->
+    <string name="sheet_boundary_title">运行边界与说明</string>
+    <string name="banner_android17_delay_full">Android 17 对部分验证码短信增加最多三小时的广播和查询延迟，普通应用无法保证实时读取此类短信。</string>
+    <string name="banner_android17_delay_short">Android 17 对部分验证码短信增加最多三小时广播延迟。</string>
+    <string name="boundary_background_title">后台运行与送达</string>
+    <string name="boundary_background_body_1">长期接收依靠系统短信广播与持久化队列。部分手机需额外允许自启动和后台运行；重启后配置与队列保留，打开应用可恢复常驻通知。强行停止后需手动重新打开。</string>
+    <string name="boundary_background_body_2">离线发送受系统调度影响；网络超时重试可能重复送达，消息 ID 可用于核对。最低支持 Android 10，适配至 API 36。</string>
+    <string name="boundary_privacy_title">隐私与本地存储</string>
+    <string name="boundary_privacy_body">凭据与用户授权使用本机 Android Keystore 加密存储。本地数据库保存原始短信副本，数字脱敏仅作用于转发与通知内容；删除操作仅影响本应用副本。</string>
+    <string name="boundary_version_footer">OpenSMS v%1$s · Android %2$s (API %3$d)</string>
+
+    <string name="dialog_consent_title">开启短信监听</string>
+    <string name="dialog_consent_access_notify">监听 %1$s。新短信将保存在本机。开启直连并绑定租户后，将私聊通知已启用管理员。已授权用户还可通过机器人在各自角色范围内私聊查询。通知和查询使用当前脱敏设置。</string>
+    <string name="dialog_consent_access_silent">监听 %1$s。新短信将保存在本机。管理员自动通知已关闭。已授权用户还可通过机器人在各自角色范围内私聊查询。通知和查询使用当前脱敏设置。</string>
+    <string name="dialog_consent_webhook_active">监听 %1$s。新收到的短信会保存在本机，并按已保存规则转发到机器人所在群。群内成员可看到转发内容；当前%2$s数字脱敏。你可以随时停止。</string>
+    <string name="dialog_consent_webhook_local">监听 %1$s。新收到的短信将保存在本应用的本地归档中。保存有效机器人地址并开启自动转发后，新短信将按规则发送到该群。</string>
+    <string name="action_agree_enable">同意并开启</string>
+
+    <string name="dialog_import_title">导入历史短信</string>
+    <string name="dialog_import_text">手动导入会读取所有 SIM 的系统收件箱，最多保存最近 1000 条，跳过重复记录。导入只保存本地副本，不触发自动转发或通知。</string>
+    <string name="action_grant_import">授权并导入</string>
+
+    <string name="dialog_permission_title">权限提示</string>
+
+    <!-- Inbox Tab & Message Detail -->
+    <string name="inbox_search_hint">搜索号码或短信内容</string>
+    <string name="filter_all">全部</string>
+    <string name="filter_failed">失败</string>
+    <string name="filter_failed_count">失败 (%1$d)</string>
+    <string name="inbox_empty_filtered_title">没有匹配的短信</string>
+    <string name="inbox_empty_title">暂无归档短信</string>
+    <string name="inbox_empty_filtered_sub">尝试调整关键词或切换状态筛选</string>
+    <string name="inbox_empty_sub">开启监听接收新短信，或从右上角导入历史收件箱</string>
+    <string name="action_clear_filters">清除筛选</string>
+    <string name="action_import_history">导入历史短信</string>
+    <string name="sender_unknown">未知发送者</string>
+    <string name="source_import">导入</string>
+    <string name="source_live">实时</string>
+    <string name="inbox_meta_row">%1$s · %2$s · 订阅 %3$d</string>
+
+    <string name="detail_title_fallback">短信详情</string>
+    <string name="pill_sub_id">订阅 %1$d</string>
+    <string name="pill_attempts">尝试 %1$d 次</string>
+    <string name="pill_msg_id">ID %1$s</string>
+    <string name="detail_payload_preview">转发内容预览</string>
+    <string name="detail_access_retry_hint">权限模式下，请在机器人私聊发送 /retry %1$s，系统将重新核对权限。</string>
+    <string name="action_delete_copy">删除副本</string>
+    <string name="action_send_retry">发送 / 重试</string>
+    <string name="dialog_delete_title">删除这条记录？</string>
+    <string name="dialog_delete_text">只删除本应用的短信副本，已发送的群消息和系统短信不受影响。</string>
+    <string name="dialog_send_title">发送到当前机器人所在群？</string>
+    <string name="dialog_send_text">将按当前保存的机器人与脱敏配置发送这条短信。手动发送会忽略发送者与正文过滤条件；群成员可看到转发内容。</string>
+    <string name="action_confirm_send">确认发送</string>
+
+    <!-- Connections Tab -->
+    <string name="conn_sub_long_conn">支持私聊指令、角色权限、管理员通知与通讯录选人</string>
+    <string name="conn_sub_webhook">单向群汇报、签名校验与失败重试（无个人权限）</string>
+    <string name="sheet_guide_title">飞书配置指南</string>
+    <string name="guide_long_conn_title">应用机器人长连接（推荐）</string>
+    <string name="guide_long_conn_steps">1. 在飞书开放平台创建企业自建应用并开启机器人能力。\n2. 申请权限：im:message.p2p_msg:readonly、im:message:send_as_bot。\n3. 在本页保存 App ID 与 App Secret 并开启直连，再于飞书后台配置「使用长连接接收事件」订阅 im.message.receive_v1 并发布。\n4. 私聊机器人发送 /whoami，将返回的 tenant_key 填回保存，最后在「权限」页添加用户与角色并恢复连接。</string>
+    <string name="guide_long_conn_note">注：tenant_key 留空时仅开放 /whoami 与 /help；更换应用或租户会自动清空旧授权。</string>
+    <string name="guide_webhook_title">群自定义机器人 Webhook</string>
+    <string name="guide_webhook_body_1">在目标飞书群添加「自定义机器人」，复制 Webhook 地址并粘贴。如群机器人启用了安全关键词或签名校验，请对应填写消息前缀与签名密钥。切换至群 Webhook 后自动汇报默认暂停，需确认目标群后在「设置」中开启。</string>
+    <string name="guide_webhook_body_2">连接凭据使用 Android Keystore 加密保存。更换群机器人后，旧目标待发项将转为失败，需逐条确认重试。</string>
+
+    <string name="dialog_switch_mode_title">切换为%1$s？</string>
+    <string name="dialog_switch_to_webhook">群内成员将可看到汇报内容，不受管理员、普通用户或限定用户的私聊规则保护。切换会等待当前群发送结束、归档旧队列并暂停自动汇报；已有短信和授权配置会保留。请确认目标群和脱敏规则后，在设置中开启自动汇报。</string>
+    <string name="dialog_switch_to_long_conn">将停止群汇报并归档旧队列；原短信、群连接信息和用户授权会保留。切换后请手动开启应用机器人长连接，私聊查询按角色检查权限。</string>
+    <string name="action_confirm_switch">确认切换</string>
+
+    <string name="conn_service_title">手机直连服务</string>
+    <string name="action_reconnect">恢复连接</string>
+    <string name="action_connect">开启飞书直连</string>
+    <string name="action_stop_service">停止服务</string>
+    <string name="conn_creds_title">应用凭据（本机加密）</string>
+    <string name="field_app_id">应用 App ID</string>
+    <string name="placeholder_app_id">cli_xxxxxxxx</string>
+    <string name="field_app_secret">应用 App Secret</string>
+    <string name="field_tenant_key">租户 tenant_key（首次可留空）</string>
+    <string name="placeholder_tenant_key">私聊机器人 /whoami 获取</string>
+    <string name="action_test_creds">测试凭据</string>
+    <string name="conn_creds_hint">更换 App ID 或 tenant_key 会清空旧授权；详细权限清单见右上角「指南」。</string>
+    <string name="conn_manage_users">管理用户、角色与通知规则</string>
+    <string name="pill_user_count">%1$d 位用户</string>
+
+    <string name="webhook_paused_banner">群自动汇报当前处于暂停状态，确认目标群后可前往开启。</string>
+    <string name="action_go_settings">去设置</string>
+    <string name="webhook_card_title">群机器人配置</string>
+    <string name="field_webhook_url">Webhook 地址</string>
+    <string name="err_webhook_https_only">仅支持飞书 / Lark 官方 HTTPS 地址</string>
+    <string name="field_signing_secret">签名密钥（可选）</string>
+    <string name="field_prefix">前缀 / 关键词</string>
+    <string name="field_device_label">设备名称</string>
+    <string name="action_test_connection">测试连接</string>
+    <string name="webhook_dirty_hint">有未保存修改，保存后即可发送测试消息。</string>
+    <string name="webhook_saved_hint">连接信息由本机 Keystore 加密保存；详细说明见右上角「指南」。</string>
+
+    <!-- Access & Alerts Tab -->
+    <string name="access_banner_webhook_mode">当前为群 Webhook 模式，角色权限与管理员私聊通知暂不生效。</string>
+    <string name="access_banner_need_link">需在「机器人」绑定租户并开启直连后，私聊指令与通知才会生效。</string>
+    <string name="access_tab_users">用户授权 (%1$d)</string>
+    <string name="access_tab_alerts">通知与发信</string>
+    <string name="action_pick_directory">通讯录选人</string>
+    <string name="action_add_manual">手动添加</string>
+    <string name="filter_all_count">全部 (%1$d)</string>
+    <string name="filter_role_count">%1$s (%2$d)</string>
+    <string name="access_empty_title">尚未授权任何飞书用户</string>
+    <string name="access_empty_role_title">该角色下暂无用户</string>
+    <string name="access_empty_sub">可从组织通讯录选择，或让使用者私聊机器人 /whoami 后手动添加 open_id</string>
+    <string name="access_empty_role_sub">切换上方筛选查看其他角色用户</string>
+    <string name="user_unnamed">未命名用户</string>
+    <string name="user_regex_summary">标题：%1$s  ·  正文：%2$s</string>
+
+    <string name="sheet_commands_title">角色权限与私聊命令</string>
+    <string name="commands_roles_title">角色范围</string>
+    <string name="commands_roles_body">• 管理员：查看全部历史、分页搜索、删除本地副本、控制监听、接收新短信推送与每日心跳，及可选远程发短信。\n• 普通用户：仅可查询最近 15 分钟最新 5 条短信。\n• 限定用户：仅可查询标题或正文正则命中的最近 15 分钟最新 5 条。\n• 所有已授权用户：可执行连通性测试及本人可见范围内重试。</string>
+    <string name="commands_general_title">通用私聊命令</string>
+    <string name="commands_general_body">/help\n/whoami\n/sms [关键词]\n/detail 短信ID [内容页]\n/test\n/retry [短信ID]\n/status</string>
+    <string name="commands_admin_title">管理员专用命令</string>
+    <string name="commands_admin_body">/history [页码] [关键词]\n/delete 短信ID\n/monitor on 或 off\n/send 号码 正文\n/sendstatus 任务ID</string>
+    <string name="commands_footnote">/retry 不带 ID 时重查当前可见短信，带 ID 时重发该条可见短信。每次均重新校验角色、时间与正则；标题取正文首行。手机本地控制台供持有人使用，开机后需在前台恢复权限服务。</string>
+
+    <string name="dialog_revoke_title">撤销用户授权？</string>
+    <string name="dialog_revoke_text">%1$s 将无法继续查询或重试短信。已经发送的飞书消息仍保留。</string>
+    <string name="action_revoke">撤销</string>
+
+    <string name="sheet_edit_user">编辑飞书用户</string>
+    <string name="sheet_add_user">添加飞书用户</string>
+    <string name="field_open_id">飞书 open_id</string>
+    <string name="placeholder_open_id">ou_xxxxxxxx</string>
+    <string name="field_display_name">备注名称</string>
+    <string name="placeholder_display_name">例如：值班同事</string>
+    <string name="label_assign_role">分配角色</string>
+    <string name="field_title_regex">标题正则（可选）</string>
+    <string name="placeholder_title_regex">例如：订单|工单</string>
+    <string name="field_body_regex">正文正则（可选）</string>
+    <string name="placeholder_body_regex">例如：(?i)bank</string>
+    <string name="hint_restricted_regex">至少填写一项，命中任意一项即允许查看（RE2 语法）。</string>
+    <string name="action_save_grant">保存授权</string>
+
+    <!-- Automation Panel -->
+    <string name="automation_admin_alerts_title">管理员自动通知</string>
+    <string name="automation_notify_sms_title">新短信通知管理员</string>
+    <string name="automation_notify_sms_sub">仅推送已启用管理员，历史导入不推送</string>
+    <string name="automation_heartbeat_title">每日心跳汇报</string>
+    <string name="automation_heartbeat_sub">本地时间发送，不含正文，断网恢复当天补报</string>
+    <string name="automation_heartbeat_time_label">每日汇报时间</string>
+    <string name="automation_queue_label">通知队列</string>
+    <string name="automation_queue_counts">待处理 %1$d · 已发送 %2$d · 失败 %3$d</string>
+    <string name="automation_no_admin_banner">尚无已启用管理员，请在「用户授权」中分配角色。</string>
+
+    <string name="automation_remote_sms_title">管理员发送手机短信</string>
+    <string name="automation_remote_sms_on">已允许管理员远程发短信</string>
+    <string name="automation_remote_sms_off">管理员远程发短信已关闭</string>
+    <string name="automation_remote_sms_sub">使用默认发信 SIM 与 SEND_SMS 权限，可能产生费用</string>
+    <string name="automation_remote_sms_cmd">/send 号码 正文  ·  /sendstatus 任务ID</string>
+    <string name="automation_remote_sms_note">私聊直接提交并返回任务 ID，失败或结果不确定不自动重发。</string>
+    <string name="dialog_heartbeat_time_title">每日心跳时间</string>
+
+    <!-- Directory Picker -->
+    <string name="directory_title">从组织通讯录选择</string>
+    <string name="directory_loaded_summary">已加载 %1$d 部门 · %2$d 成员（选择后保存才授权）</string>
+    <string name="directory_search_hint">筛选已加载的姓名 / open_id / 部门</string>
+    <string name="directory_identity_changed">应用或租户已变化，请关闭后重新打开通讯录。</string>
+    <string name="directory_help_text">需开通 contact:contact.base:readonly、contact:user.base:readonly、contact:department.base:readonly 及数据范围；若仅授权人员未返回列表，请补充 contact:user.employee_id:readonly。无需手机联系人权限。</string>
+    <string name="directory_section_depts">部门 (%1$d)</string>
+    <string name="directory_unnamed_dept">未返回部门名称</string>
+    <string name="action_load_more_depts">加载更多子部门</string>
+    <string name="directory_section_members">成员 (%1$d)</string>
+    <string name="directory_unnamed_member">未返回姓名</string>
+    <string name="action_load_more_members">加载更多成员</string>
+    <string name="action_load_more_scope">加载更多授权范围</string>
+    <string name="directory_no_matches">已加载数据中无匹配项，可继续加载或切换部门。</string>
+    <string name="directory_empty_scope">此范围暂未返回可选人员或部门。请点击右上角「?」核对通讯录权限，或使用 /whoami 手动添加。</string>
+    <string name="directory_groups_note">范围还包含 %1$d 个用户组，本版不展开用户组。</string>
+    <string name="directory_limit_note">已达本页加载上限，请缩小到具体部门或使用 /whoami。</string>
+
+    <!-- SIM Picker -->
+    <string name="action_grant_read">授权读取</string>
+    <string name="sim_pick_prompt">选择一张已启用的 SIM 后即可开启监听。</string>
+    <string name="sim_saved_unverified">已保存订阅 ID %1$d，授权或刷新后可查看卡名。</string>
+    <string name="sim_saved_inactive">所选 SIM 当前未启用（ID %1$d），请重新选择。</string>
+    <string name="sim_need_phone_perm">授权电话权限以读取本机已启用的实体 SIM / eSIM。</string>
+    <string name="sim_list_unread">暂未读取到 SIM 列表，点击右上角刷新。</string>
+    <string name="sim_none_active">系统未报告已启用的 SIM。</string>
+    <string name="sim_id_badge">ID %1$d</string>
+
+    <!-- Settings Tab -->
+    <string name="settings_tab_rules">监听与规则</string>
+    <string name="settings_tab_system">权限与后台</string>
+    <string name="settings_monitoring_title">开启短信监听</string>
+    <string name="settings_monitoring_sub">仅归档并处理所选 SIM 的新短信</string>
+    <string name="settings_rules_title">转发与过滤规则</string>
+    <string name="settings_redact_title">隐藏 4–8 位数字</string>
+    <string name="settings_redact_sub">转发与通知前替换独立数字串，本地保留原文</string>
+    <string name="settings_autoforward_title">群 Webhook 自动汇报</string>
+    <string name="settings_autoforward_sub_access">仅群 Webhook 模式生效，切换后需手动开启</string>
+    <string name="settings_autoforward_sub_webhook">新短信按规则自动发送到目标群</string>
+    <string name="field_sender_filter">发送者过滤</string>
+    <string name="field_body_filter">正文过滤</string>
+    <string name="placeholder_match_all">留空全匹配</string>
+    <string name="settings_filter_hint">均填写时需同时满足；对新入库短信生效。</string>
+    <string name="action_save_rules">保存规则</string>
+
+    <string name="settings_system_title">系统权限与后台保活</string>
+    <string name="label_notification_permission">通知权限</string>
+    <string name="label_environment">运行环境</string>
+    <string name="env_android_api">Android %1$s / API %2$d</string>
+    <string name="settings_language">显示语言</string>
+    <string name="language_system">跟随系统</string>
+    <string name="language_zh">中文</string>
+    <string name="language_en">English</string>
+    <string name="action_permissions">应用权限</string>
+    <string name="action_battery">电池优化</string>
+    <string name="action_restore_notif">恢复常驻通知</string>
+    <string name="action_check_queue">检查待发队列</string>
+
+    <string name="settings_local_data_title">本地短信数据</string>
+    <string name="settings_local_data_sub">本地保留原文副本；删除只影响本应用，不改系统收件箱。</string>
+    <string name="action_import_short">导入历史</string>
+    <string name="settings_boundary_footer">OpenSMS v%1$s · 运行边界与兼容性说明</string>
+
+    <!-- ViewModel Notices & Localized Validation/API Errors -->
+    <string name="err_action_failed">操作失败，请稍后重试</string>
+    <string name="err_sim_unavailable_settings">所选 SIM 当前不可用，请在「设置」选择已启用的 SIM</string>
+    <string name="err_select_sim_first">请先在「设置」选择要监听的 SIM</string>
+    <string name="notice_fgs_restricted">系统限制了常驻通知，短信广播监听仍已开启；可返回应用后重试</string>
+    <string name="err_sim_refresh">这张 SIM 当前不可用，请刷新 SIM 列表</string>
+    <string name="err_settings_corrupt">设置无法解密，请先恢复有效配置</string>
+    <string name="err_webhook_url_invalid">请输入飞书或 Lark 官方 HTTPS Webhook 地址</string>
+    <string name="err_prefix_device_too_long">前缀和设备名称最多 100 字</string>
+    <string name="err_config_too_long">配置内容过长</string>
+    <string name="notice_settings_saved">设置已保存</string>
+    <string name="err_save_valid_webhook">请先保存有效的机器人地址</string>
+    <string name="webhook_test_message">%1$s\n连接测试成功\n设备：%2$s\n此消息不包含短信内容。</string>
+    <string name="notice_webhook_test_sent">测试消息已发送到机器人所在群</string>
+    <string name="notice_import_done">已归档 %1$d 条新记录，未自动转发</string>
+    <string name="err_mark_read_failed">无法更新已读状态，请检查设备存储</string>
+    <string name="notice_deleted_local">已删除本地副本；系统短信不受影响</string>
+    <string name="notice_retry_queued">已加入发送队列</string>
+    <string name="notice_record_changed">记录状态已变化，请刷新查看</string>
+    <string name="notice_bridge_identity_saved">应用或租户已保存，旧授权已清空；请添加用户后开启直连</string>
+    <string name="notice_bridge_creds_saved">应用凭据已加密保存；如有变更请恢复连接</string>
+    <string name="err_directory_identity_changed">应用或租户已变更，请重新选择联系人</string>
+    <string name="err_max_users">最多配置 200 位用户</string>
+    <string name="notice_grant_saved">用户角色已保存，后续查询与重试立即采用新权限</string>
+    <string name="notice_grant_removed">已撤销该用户授权</string>
+    <string name="notice_automation_saved">管理员通知与心跳设置已保存</string>
+    <string name="err_remote_sms_needs_link">请先选择长连接并恢复有效配置</string>
+    <string name="err_send_sms_denied">未获得发送短信权限，功能保持关闭</string>
+    <string name="notice_remote_sms_on">已允许管理员通过 /send 直接发送手机短信</string>
+    <string name="notice_remote_sms_off">管理员发短信已关闭</string>
+    <string name="err_restore_before_switch">请先恢复有效配置，再切换连接方式</string>
+    <string name="notice_mode_switched">已切换为%1$s；旧队列已归档，连接与自动汇报保持暂停</string>
+    <string name="notice_mode_unchanged">当前已使用%1$s</string>
+    <string name="err_bridge_enable_precheck">请先开启权限模式并恢复有效配置</string>
+    <string name="err_bridge_fgs_restricted">系统限制了权限服务启动，请在手机前台重试</string>
+    <string name="err_directory_reopen">应用或租户已变更，请重新打开通讯录</string>
+    <string name="err_directory_load_failed">通讯录读取失败，请重试</string>
+
+    <!-- Backend Exception Translations -->
+    <string name="err_invalid_open_id">请输入当前飞书应用下的有效 open_id（ou_ 开头）</string>
+    <string name="err_grant_name_too_long">备注名称最多 80 字</string>
+    <string name="err_restricted_needs_regex">限定用户至少需要一条标题或正文正则</string>
+    <string name="err_regex_too_long">每条正则最多 500 字</string>
+    <string name="err_invalid_regex">正则无效；使用 RE2 语法，不支持环视和回溯引用</string>
+    <string name="err_invalid_app_id">请输入有效的飞书 App ID</string>
+    <string name="err_invalid_app_secret">请输入有效的飞书 App Secret（至少 16 位，不含空格）</string>
+    <string name="err_invalid_tenant_key">tenant_key 格式无效；首次获取身份时可留空</string>
+    <string name="notice_bridge_test_ok">应用鉴权及长连接地址获取成功。开启直连后，先私聊 /whoami；已授权用户发送 /test 验证完整链路。</string>
+    <string name="err_save_settings_failed">无法保存设置</string>
+    <string name="err_invalid_heartbeat_time">心跳时间格式应为 HH:mm，例如 09:00</string>
+    <string name="err_directory_needs_tenant">请先保存有效应用凭据并绑定 tenant_key</string>
+    <string name="err_directory_invalid_dept">部门 ID 无效</string>
+    <string name="err_directory_invalid_cursor">通讯录分页参数无效</string>
+    <string name="err_directory_page_limit">通讯录响应超出分页大小</string>
+    <string name="err_directory_incomplete_page">通讯录分页响应不完整，请刷新重试</string>
+    <string name="err_feishu_invalid_ws_url">飞书长连接地址无效</string>
+    <string name="err_feishu_missing_service_id">飞书未返回服务 ID</string>
+    <string name="err_feishu_invalid_token">飞书访问凭证无效</string>
+    <string name="err_feishu_empty_response">飞书响应为空</string>
+    <string name="err_feishu_response_too_large">飞书响应过大</string>
+    <string name="err_feishu_invalid_http_response">飞书返回无效响应，HTTP %1$s</string>
+    <string name="err_feishu_api_error">飞书接口 HTTP %1$s / code %2$s，请检查应用凭据、权限与发布状态</string>
+    <string name="err_webhook_invalid">机器人地址无效</string>
+    <string name="err_server_empty_response">服务器响应为空</string>
+    <string name="err_server_response_too_large">服务器响应过大</string>
+    <string name="err_network_retry">网络连接失败或超时，等待重试</string>
+    <string name="err_feishu_unrecognized_response">无法识别飞书响应</string>
+    <string name="err_feishu_invalid_json">飞书响应不是有效 JSON</string>
+    <string name="err_webhook_sign_failed">签名校验失败：检查密钥和设备时间（19021）</string>
+    <string name="err_webhook_ip_denied">机器人 IP 白名单拒绝（19022）</string>
+    <string name="err_webhook_keyword_missing">消息未包含机器人要求的关键词（19024）</string>
+    <string name="err_webhook_http">HTTP %1$s：请检查网络与机器人配置</string>
+    <string name="err_webhook_rate_limited">机器人限流（%1$s），稍后重试</string>
+    <string name="err_webhook_rejected">飞书拒绝请求（%1$s），请检查机器人配置</string>
+</resources>

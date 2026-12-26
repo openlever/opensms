@@ -1,23 +1,23 @@
-name: 功能建议 (Feature Request)
-description: 提出新功能想法或交互优化建议
+name: Feature Request / 功能建议
+description: Propose a new capability or UX improvement for OpenSMS / 提出新功能想法或交互优化建议
 labels: ["enhancement"]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: 使用场景与痛点
-      description: 描述你希望解决的问题或具体使用场景
+      label: Use Case & Pain Point / 使用场景与痛点
+      description: Describe the problem or workflow you want to improve. / 描述你希望解决的问题或具体使用场景。
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: 期望方案
-      description: 描述你希望增加的能力或交互方式
+      label: Proposed Solution / 期望方案
+      description: Describe the behavior, UI, or command you have in mind. / 描述你希望增加的能力、交互方式或命令设计。
     validations:
       required: true
   - type: textarea
     id: notes
     attributes:
-      label: 补充说明（可选）
-      description: 权限影响、兼容性考虑或替代方案
+      label: Additional Context (Optional) / 补充说明（可选）
+      description: Mention permission impact, Android version compatibility, i18n considerations, or alternatives. / 权限影响、Android 版本兼容性、双语考虑或替代方案。
