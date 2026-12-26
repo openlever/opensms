@@ -4,17 +4,83 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
+  guard:
+    name: Hygiene & Wrapper Guard
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    timeout-minutes: 5
+    outputs:
+      code_changed: ${{ steps.diff.outputs.code_changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate Gradle Wrapper checksum
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Reject prohibited binaries, keys, and secret patterns
+        run: |
+          set -euo pipefail
+          FORBIDDEN=$(git ls-files | grep -E '\.(jks|keystore|p12|pfx|pem|key|apk|aab)$|(^|/)(\.env(\..+)?|local\.properties|keystore\.properties)$' | grep -vE '\.env\.example$' || true)
+          if [ -n "$FORBIDDEN" ]; then
+            echo "::error::Forbidden secret/key/binary files tracked in repository:"
+            echo "$FORBIDDEN"
+            exit 1
+          fi
+          HOOK_LEAK=$(git grep -nE 'https://open\.(feishu\.cn|larksuite\.com)/open-apis/bot/v2/hook/[A-Za-z0-9-]{16,}' -- ':!app/src/test' ':!app/src/androidTest' || true)
+          if [ -n "$HOOK_LEAK" ]; then
+            echo "::error::Possible hardcoded Feishu/Lark webhook URL found outside tests:"
+            echo "$HOOK_LEAK"
+            exit 1
+          fi
+
+      - name: Detect code or build changes
+        id: diff
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "code_changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+            HEAD="${{ github.event.pull_request.head.sha }}"
+          else
+            BASE="${{ github.event.before }}"
+            HEAD="${{ github.sha }}"
+          fi
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            echo "code_changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED=$(git diff --name-only "$BASE" "$HEAD" || true)
+          echo "Changed files:"
+          echo "$CHANGED"
+          if echo "$CHANGED" | grep -qE '^(app/|gradle/|build\.gradle\.kts$|settings\.gradle\.kts$|gradle\.properties$|gradlew(\.bat)?$|\.github/workflows/android\.yml$)'; then
+            echo "code_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  lint-and-test:
+    name: Lint & Unit Tests
+    needs: guard
+    if: >-
+      needs.guard.outputs.code_changed == 'true' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -22,18 +88,78 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Install Android SDK components
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" 'platforms;android-36.1' 'build-tools;36.1.0'
-      - name: Test, Lint, and Build APKs
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - name: Run Unit Tests & Android Lint
+        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+      - name: Upload Lint & Test Reports on Failure
+        if: failure()
+        uses: actions/upload-artifact@v4
         with:
-          name: sms-bridge-build-and-reports
-          retention-days: 14
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/reports/
+          name: android-lint-and-test-reports
+          retention-days: 7
+          path: app/build/reports/
+
+  build-release:
+    name: Release R8 & AndroidTest Compile
+    needs: [guard, lint-and-test]
+    if: >-
+      needs.guard.outputs.code_changed == 'true' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Install Android SDK components
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" 'platforms;android-36.1' 'build-tools;36.1.0'
+      - name: Build Release R8 & Debug AndroidTest
+        run: ./gradlew --no-daemon assembleRelease assembleDebugAndroidTest
+      - name: Upload Debug/Release Reports (main only)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sms-bridge-reports
+          retention-days: 7
+          path: app/build/reports/
+
+  ci-gate:
+    name: CI Gate
+    needs: [guard, lint-and-test, build-release]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify required job outcomes
+        run: |
+          set -euo pipefail
+          GUARD="${{ needs.guard.result }}"
+          LINT="${{ needs.lint-and-test.result }}"
+          REL="${{ needs.build-release.result }}"
+          echo "guard=$GUARD lint-and-test=$LINT build-release=$REL"
+          if [ "$GUARD" != "success" ]; then
+            echo "::error::Hygiene & Wrapper Guard failed ($GUARD)"
+            exit 1
+          fi
+          if [ "$LINT" != "success" ] && [ "$LINT" != "skipped" ]; then
+            echo "::error::Lint & Unit Tests failed ($LINT)"
+            exit 1
+          fi
+          if [ "$REL" != "success" ] && [ "$REL" != "skipped" ]; then
+            echo "::error::Release R8 & AndroidTest Compile failed ($REL)"
+            exit 1
+          fi
