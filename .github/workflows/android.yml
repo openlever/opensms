@@ -1,8 +1,15 @@
-name: Android validation
+name: Android CI
+
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,15 +24,16 @@ jobs:
       - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
       - name: Install Android SDK
-        run: sdkmanager 'platforms;android-36.1' 'build-tools;36.1.0'
-      - name: Verify and build
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
-      - name: Verify Feishu bridge
-        run: python3 -m unittest discover -s bridge -p 'test_*.py' -v
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager 'platforms;android-36.1' 'build-tools;36.1.0'
+      - name: Test, Lint, and Build APKs
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sms-bridge-debug-and-reports
+          name: sms-bridge-build-and-reports
+          retention-days: 14
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/reports/

@@ -1,18 +1,44 @@
+# Gradle & Android build artifacts
 .gradle/
 .kotlin/
 .tooling/
 **/build/
+app/release/
 local.properties
-.idea/
-*.iml
-*.jks
-*.keystore
-keystore.properties
-.DS_Store
-captures/
-docs/sources/*.html
 *.apk
 *.aab
-bridge/.env
-bridge/data/
+*.hprof
+*.log
+
+# IDE, OS & local tooling
+.idea/
+.vscode/
+.impeccable/
+PRODUCT.md
+*.iml
+*.swp
+*~
+.DS_Store
+Thumbs.db
+captures/
+
+# Signing keys, certificates & secrets
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.cer
+*.crt
+*.key
+keystore.properties
+.env
+.env.*
+!.env.example
+
+# Python helper caches
+.venv/
+venv/
 **/__pycache__/
+*.py[cod]
+.pytest_cache/

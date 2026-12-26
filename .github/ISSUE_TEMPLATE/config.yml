@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞私密披露
+    url: https://github.com/openlever/get_sms/security/advisories/new
+    about: 如涉及鉴权绕过或密钥风险，请勿在公开 Issue 披露，点击此处私密上报

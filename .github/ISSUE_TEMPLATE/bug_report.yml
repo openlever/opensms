@@ -1,0 +1,53 @@
+name: 缺陷反馈 (Bug Report)
+description: 反馈应用异常、权限兼容或飞书连接问题
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "**隐私提醒**：提交前请务必脱敏，**严禁**粘贴真实的 App Secret、Webhook URL、tenant_access_token、通讯录名单或真实短信正文。"
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 清晰描述遇到的异常现象与预期行为
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 进入「...」页面
+        2. 执行「...」操作
+        3. 观察到「...」
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 设备与系统环境
+      placeholder: 例如：Pixel 7 / Android 16 (API 36) / 双卡或单卡 eSIM
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 飞书连接方式
+      options:
+        - 应用机器人长连接
+        - 群自定义机器人 Webhook
+        - 仅本地归档 / 未连接
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 应用版本
+      placeholder: 例如：1.6.0
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏日志或错误提示（可选）
+      render: text
