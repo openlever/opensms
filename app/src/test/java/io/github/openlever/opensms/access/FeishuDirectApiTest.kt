@@ -1,5 +1,7 @@
 package io.github.openlever.opensms.access
 
+import io.github.openlever.opensms.core.BotLanguage
+import io.github.openlever.opensms.core.FeishuRegion
 import io.github.openlever.opensms.data.RelaySettings
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -63,6 +65,46 @@ class FeishuDirectApiTest {
             assertEquals("/callback/ws/endpoint", request.path)
             assertEquals(config.botAppSecret, JSONObject(request.body.readUtf8()).getString("AppSecret"))
             assertThrows(IllegalArgumentException::class.java) { api.endpoint(config) }
+        }
+    }
+    @Test fun larkGlobalRoutesToLarkHostsValidatesRegionWsHostAndIsolatesTokenCache() {
+        MockWebServer().use { server ->
+            val seenHosts = mutableListOf<String>()
+            val http = OkHttpClient.Builder().followRedirects(false).addInterceptor { chain ->
+                val original = chain.request().url
+                seenHosts += "${original.host}${original.encodedPath}"
+                val rewritten = server.url(original.encodedPath + (original.encodedQuery?.let { "?$it" } ?: ""))
+                chain.proceed(chain.request().newBuilder().url(rewritten).build())
+            }.build()
+            server.enqueue(MockResponse().setBody("{\"code\":0,\"access_token\":\"jwt-cn\",\"expires_in\":7200}"))
+            server.enqueue(MockResponse().setBody("{\"code\":0,\"access_token\":\"jwt-lark\",\"expires_in\":7200}"))
+            server.enqueue(MockResponse().setBody("{\"code\":0}"))
+            server.enqueue(MockResponse().setBody("{\"code\":0,\"data\":{\"URL\":\"wss://msg-frontier.larksuite.com/ws?service_id=7\",\"ClientConfig\":{\"PingInterval\":60}}}"))
+            server.enqueue(MockResponse().setBody("{\"code\":0,\"data\":{\"URL\":\"wss://msg-frontier.feishu.cn/ws?service_id=7\"}}"))
+
+            val api = FeishuDirectApi(http)
+            assertEquals("jwt-cn", api.prepare(config))
+            val lark = config.copy(bridgeRegion = FeishuRegion.LARK_GLOBAL, botLanguage = BotLanguage.EN)
+            api.send(lark, "ou_actor0001", "Test reply", "uuid-lark") { true }
+            assertEquals(7, api.endpoint(lark).serviceId)
+            assertThrows(IllegalArgumentException::class.java) { api.endpoint(lark) }
+
+            assertEquals(
+                listOf(
+                    "accounts.feishu.cn/oauth/v3/token",
+                    "accounts.larksuite.com/oauth/v3/token",
+                    "open.larksuite.com/open-apis/im/v1/messages",
+                    "open.larksuite.com/callback/ws/endpoint",
+                    "open.larksuite.com/callback/ws/endpoint",
+                ),
+                seenHosts,
+            )
+            server.takeRequest()
+            server.takeRequest()
+            val sendReq = server.takeRequest()
+            assertEquals("Bearer jwt-lark", sendReq.getHeader("Authorization"))
+            val card = JSONObject(JSONObject(sendReq.body.readUtf8()).getString("content"))
+            assertTrue(card.toString().contains("Private Message"))
         }
     }
 }

@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.openlever.opensms.OpenSmsApp
 import io.github.openlever.opensms.R
 import io.github.openlever.opensms.access.*
+import io.github.openlever.opensms.core.BotLanguage
 import io.github.openlever.opensms.core.ConnectionMode
 import io.github.openlever.opensms.core.ConnectionPolicy
 import io.github.openlever.opensms.core.RelayRules
@@ -151,19 +152,33 @@ class BridgeViewModel(application: Application) : AndroidViewModel(application) 
         var reconnect = false
         withContext(Dispatchers.IO) {
             app.settings.update {
-                identityChanged = it.bridgeAppId != config.bridgeAppId || it.bridgeTenant != config.bridgeTenant
+                identityChanged = it.bridgeRegion != config.bridgeRegion ||
+                    it.bridgeAppId != config.bridgeAppId ||
+                    it.bridgeTenant != config.bridgeTenant
                 reconnect = identityChanged || it.botAppSecret != config.botAppSecret
-                it.copy(botAppSecret = config.botAppSecret,
-                    bridgeAppId = config.bridgeAppId, bridgeTenant = config.bridgeTenant,
+                it.copy(
+                    botAppSecret = config.botAppSecret,
+                    bridgeAppId = config.bridgeAppId,
+                    bridgeTenant = config.bridgeTenant,
+                    bridgeRegion = config.bridgeRegion,
                     users = if (identityChanged) emptyList() else it.users,
                     remoteSmsEnabled = if (identityChanged) false else it.remoteSmsEnabled,
                     noticeEpoch = if (identityChanged) it.noticeEpoch + 1 else it.noticeEpoch,
-                    bridgeEnabled = if (reconnect) false else it.bridgeEnabled)
+                    bridgeEnabled = if (reconnect) false else it.bridgeEnabled,
+                )
             }
         }
         if (identityChanged) closeDirectory()
         if (reconnect) app.stopService(Intent(app, BotAccessService::class.java))
         events.send(str(if (identityChanged) R.string.notice_bridge_identity_saved else R.string.notice_bridge_creds_saved))
+    }
+
+    fun setBotLanguage(language: BotLanguage) = action {
+        if (settings.value.botLanguage == language) return@action
+        withContext(Dispatchers.IO) {
+            app.settings.update { it.copy(botLanguage = language) }
+        }
+        events.send(str(R.string.notice_bot_language_saved))
     }
 
     fun saveGrant(grant: FeishuUserGrant, origin: DirectoryIdentity? = null) = action {

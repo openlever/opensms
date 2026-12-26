@@ -1,5 +1,6 @@
 package io.github.openlever.opensms.access
 
+import io.github.openlever.opensms.core.BotLanguage
 import io.github.openlever.opensms.data.*
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
@@ -80,6 +81,15 @@ class DirectCommandRouterTest {
         repeat(20) { router.deliver(); now = store.rows.values.filter { it.attempts < 8 }.minOfOrNull { it.nextAttemptAt }?.coerceAtLeast(now + 1) ?: now + 1 }
         assertTrue(store.rows.values.any { it.attempts == 8 })
         assertTrue(store.rows.values.all { it.attempts <= 8 }); assertTrue(sent.isEmpty())
+    }
+    @Test fun englishBotLanguageFormatsSelfCommandsInEnglish() = runTest {
+        config = config.copy(botLanguage = BotLanguage.EN)
+        router.receive(event("/whoami", id = "om_en_whoami01").bytes())
+        router.receive(event("/help", id = "om_en_help0001").bytes())
+        router.deliver()
+        assertEquals(2, sent.size)
+        assertTrue(sent[0].second.contains("open_id: ${user.openId}"))
+        assertTrue(sent[1].second.contains("Admins also have"))
     }
     private class FakeStore : DirectCommandStore {
         val rows = linkedMapOf<String, CommandReceipt>()

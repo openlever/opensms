@@ -34,10 +34,9 @@ object RelayRules {
     // Deliberately conservative: all isolated 4–8 digit sequences, not an OTP classifier.
     fun redact(body: String): String = body.replace(Regex("(?<![0-9])[0-9]{4,8}(?![0-9])"), "••••")
 
-    fun truncateUtf8(text: String, maxBytes: Int = 12_000): String {
+    fun truncateUtf8(text: String, maxBytes: Int = 12_000, suffix: String = "\n[内容过长，已截断]"): String {
         require(maxBytes >= 32)
         if (text.toByteArray(UTF_8).size <= maxBytes) return text
-        val suffix = "\n[内容过长，已截断]"
         val budget = maxBytes - suffix.toByteArray(UTF_8).size
         var end = 0
         var bytes = 0

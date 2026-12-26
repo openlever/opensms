@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.openlever.opensms.BuildConfig
 import io.github.openlever.opensms.R
+import io.github.openlever.opensms.core.BotLanguage
 import io.github.openlever.opensms.core.ConnectionMode
 import io.github.openlever.opensms.core.ConnectionPolicy
 import io.github.openlever.opensms.core.RelayRules
@@ -318,6 +319,7 @@ fun BridgeApp(
                                 simAvailable = simAvailable,
                                 currentLanguage = currentLanguage,
                                 onSelectLanguage = onSelectLanguage,
+                                onSelectBotLanguage = model::setBotLanguage,
                                 readSims = onReadSims,
                                 selectSim = model::selectSim,
                                 toggle = toggle,
@@ -1045,6 +1047,7 @@ private fun Preferences(
     simAvailable: Boolean,
     currentLanguage: AppLanguage,
     onSelectLanguage: (AppLanguage) -> Unit,
+    onSelectBotLanguage: (BotLanguage) -> Unit,
     readSims: () -> Unit,
     selectSim: (Int) -> Unit,
     toggle: (Boolean) -> Unit,
@@ -1161,6 +1164,24 @@ private fun Preferences(
                             )
                         }
                     }
+                }
+
+                PanelCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
+                    PanelHeader(stringResource(R.string.settings_bot_language_title), Icons.Outlined.Translate)
+                    Text(
+                        stringResource(R.string.settings_bot_language_sub),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    SegmentedTabSwitcher(
+                        labels = listOf(
+                            stringResource(R.string.language_zh),
+                            stringResource(R.string.language_en),
+                        ),
+                        selectedIndex = BotLanguage.entries.indexOf(config.botLanguage),
+                        enabled = !busy,
+                        onSelect = { index -> onSelectBotLanguage(BotLanguage.entries[index]) },
+                    )
                 }
             } else {
                 PanelCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {

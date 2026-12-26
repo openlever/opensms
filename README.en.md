@@ -42,7 +42,7 @@ and deliver role-controlled notifications, on-demand queries, or outbound replie
 ---
 
 > [!NOTE]
-> **Current Version `v1.6.0` (`versionCode 8`)** · Package ID `io.github.openlever.opensms` · Android 10+ (API 29), `compileSdk 36.1` / `targetSdk 36` · Built for trusted device owners via sideload / ADB for personal use or small internal teams. No shared secrets are bundled; all credentials stay strictly on-device.
+> **Current Version `v1.7.0` (`versionCode 9`)** · Package ID `io.github.openlever.opensms` · Android 10+ (API 29), `compileSdk 36.1` / `targetSdk 36` · Built for trusted device owners via sideload / ADB for personal use or small internal teams. No shared secrets are bundled; all credentials stay strictly on-device.
 
 <a id="features"></a>
 
@@ -51,12 +51,12 @@ and deliver role-controlled notifications, on-demand queries, or outbound replie
 | Module | Highlights |
 | --- | --- |
 | 📶 **Single-SIM Precision Capture** | Monitors one enabled physical SIM or eSIM by Android Subscription ID, ignoring other slots and unattributed broadcasts. Automatically merges multipart SMS, deduplicates by sender/body/timestamp/subscription, and archives locally in Room (search shows the latest 500 matches; manual inbox import caps at 1,000 messages and archives silently without pushing). |
-| ⚡ **Serverless Feishu Long Connection** | Native OkHttp WebSocket client connects straight from Android to Feishu Open Platform (currently targets Feishu CN `open.feishu.cn`; heartbeats, Protobuf frame reassembly, and auto-reconnect)—zero public server, domain, or webhook callback URL needed. Group Webhook mode supports both Feishu (`open.feishu.cn`) and Lark (`open.larksuite.com`). |
+| ⚡ **Serverless Feishu / Lark Long Connection** | Native OkHttp WebSocket client connects straight from Android to either **Feishu CN** (`open.feishu.cn`) or **Lark Global** (`open.larksuite.com`) with region-locked WebSocket host validation, heartbeats, Protobuf frame reassembly, and auto-reconnect—zero public server, domain, or callback URL needed. |
 | 🔐 **3-Tier RBAC + RE2 Regex Filtering** | Built-in **Admin / Regular / Restricted** access control (unregistered users denied by default). Restricted users match via linear-time [RE2/J](https://github.com/google/re2j) regex against the first line (subject) or full body. Supports in-memory paginated org directory picker (pinned to `open_id`) or manual entry; permissions are re-verified on every query and retry. |
 | 🔔 **Admin Push & Daily Heartbeat** | Long-connection mode pushes incoming SMS to all enabled Admins via direct chat and sends a daily local-time heartbeat (default `09:00`, configurable or toggleable in *Access*, deduplicated by local date, never includes SMS text). All messages use Feishu **Card 2.0** plain-text blocks and mask standalone 4–8 digit numbers by default (originals stay on-device). |
 | 📤 **Opt-in Admin `/send` Relay** | Disabled by default. Once explicitly enabled by the device owner with `SEND_SMS` granted, Admins can send SMS directly via `/send <number> <text>` on the system default SMS SIM and track multipart carrier receipts with `/sendstatus <taskId>`. Idempotent by command ID; never auto-resends on ambiguous failure. |
 | 🪝 **Group Webhook Fallback Mode** | Preserves one-way Feishu / Lark Group Custom Bot Webhook delivery with official HTTPS host validation, HMAC signing, keyword prefixes, device tags, sender/body include filters, up to 8 persistent backoff retries, and manual resend. Runs **mutually exclusively** with Long Connection while keeping both credential sets stored independently. |
-| 🌐 **Bilingual i18n (EN / 简体中文)** | Ships complete English (default) and Simplified Chinese resources with a one-tap in-app language switcher (**Follow System / 中文 / English**) plus native Android 13+ per-app language integration. |
+| 🌐 **Bilingual UI & Bot Replies (EN / 简体中文)** | Ships complete English (default) and Simplified Chinese app UI with one-tap switching (**Follow System / 中文 / English**) and Android 13+ per-app language support, plus a dedicated **Bot Reply & Card Language** toggle (`中文` / `English`) in *Settings → Rules* covering DM replies, Admin alerts, heartbeats, and group cards. |
 | 🎨 **On-Device Encryption, M3 UI & Adaptive Icon** | Encrypts App Secret, Webhook secrets, and role allowlists locally via Android Keystore (AES-GCM) with cloud backup and device transfer disabled. Pure Jetpack Compose Material 3 (no WebView), five compact single-screen ops tabs, **Material You adaptive & monochrome themed launcher icon**, dark theme, Android 12+ dynamic color, font scaling (`1.3x`), and landscape `NavigationRail`. |
 | 🚀 **Hardened CI & Automated GitHub Releases** | Anti-abuse CI gate ([`.github/workflows/android.yml`](.github/workflows/android.yml)) paired with a tag-triggered release pipeline ([`.github/workflows/release.yml`](.github/workflows/release.yml)) that runs tests, Lint, APK builds, and publishes verifiable `SHA256SUMS.txt` releases. |
 
@@ -194,7 +194,7 @@ Create an **Enterprise Custom App** in the Feishu / Lark Open Platform, enable *
 
 #### 2. Six-Step Device Setup
 
-1. Open the **Bot** tab, select **App Long Connection**, enter your `App ID` and `App Secret` (leave `tenant_key` blank initially), save, and tap **Start Direct Connection**.
+1. Open the **Bot** tab, select **App Long Connection** and your matching region (**Feishu CN** or **Lark Global**), enter your `App ID` and `App Secret` (leave `tenant_key` blank initially), save, and tap **Start Direct Connection**.
 2. In the Feishu Open Platform under **Events & Callbacks**, select **Receive events through persistent connection**, subscribe to `im.message.receive_v1`, and publish an app version. (If the console reports no active client yet, keep the phone connection running and retry saving.)
 3. Message the bot `/whoami` in Feishu / Lark direct chat, then copy the returned `tenant_key` back into OpenSMS and save. (Binding or switching tenants automatically clears previous user grants.)
 4. Open the **Access** tab, add members via the **Org Directory Picker** or by pasting their `open_id` from `/whoami`, assign roles (plus RE2 regex patterns for Restricted users), save, and resume the connection.
@@ -375,7 +375,7 @@ export OPENSMS_KEY_ALIAS=your-key-alias
 
 #### Automated GitHub Releases
 
-Push a semantic version tag (e.g., `git tag v1.6.0 && git push origin v1.6.0`) or manually dispatch the `Release` workflow in GitHub Actions to run tests, Lint, build APKs, compute `SHA256SUMS.txt`, and publish a GitHub Release. To enable signed Release APKs in CI, configure all four repository secrets (when unset, the workflow cleanly falls back to attaching the unsigned Release APK + Debug APK):
+Push a semantic version tag (e.g., `git tag v1.7.0 && git push origin v1.7.0`) or manually dispatch the `Release` workflow in GitHub Actions to run tests, Lint, build APKs, compute `SHA256SUMS.txt`, and publish a GitHub Release. To enable signed Release APKs in CI, configure all four repository secrets (when unset, the workflow cleanly falls back to attaching the unsigned Release APK + Debug APK):
 
 - `OPENSMS_STORE_BASE64` (Base64-encoded `.jks` keystore)
 - `OPENSMS_STORE_PASSWORD`

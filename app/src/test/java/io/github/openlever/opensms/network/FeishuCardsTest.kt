@@ -1,5 +1,6 @@
 package io.github.openlever.opensms.network
 
+import io.github.openlever.opensms.core.BotLanguage
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -32,5 +33,14 @@ class FeishuCardsTest {
         assertEquals("green", FeishuCards.card("每日心跳\n在线").getJSONObject("header").getString("template"))
         assertEquals("red", FeishuCards.card("权限不足\n拒绝").getJSONObject("header").getString("template"))
         assertEquals("orange", FeishuCards.card("确认发送手机短信\n预览").getJSONObject("header").getString("template"))
+    }
+    @Test fun englishCardsRenderEnglishChromeTruncationAndSemanticColors() {
+        val card = FeishuCards.card("Daily Heartbeat · Device Online\nAll good", BotLanguage.EN)
+        assertEquals("green", card.getJSONObject("header").getString("template"))
+        assertEquals("OpenSMS", card.getJSONObject("header").getJSONObject("title").getString("content"))
+        assertEquals("OpenSMS · Private Message", card.getJSONObject("config").getJSONObject("summary").getString("content"))
+        assertEquals("red", FeishuCards.card("Permission denied\nAdmin only", BotLanguage.EN).getJSONObject("header").getString("template"))
+        val longCard = FeishuCards.bounded("Alert\n" + "hello ".repeat(5000), language = BotLanguage.EN)
+        assertTrue(longCard.toString().contains("Truncated due to length"))
     }
 }

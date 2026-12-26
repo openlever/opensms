@@ -43,7 +43,7 @@ body:
     id: version
     attributes:
       label: App Version & Language / 应用版本与界面语言
-      placeholder: "e.g., OpenSMS 1.6.0 / English or 简体中文"
+      placeholder: "e.g., OpenSMS 1.7.0 / English or 简体中文"
     validations:
       required: true
   - type: textarea

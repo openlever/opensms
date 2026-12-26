@@ -217,10 +217,10 @@
     <!-- Connections Tab -->
     <string name="conn_sub_long_conn">DM commands, role permissions, admin alerts &amp; org directory</string>
     <string name="conn_sub_webhook">One-way group forwarding with signature &amp; retry (no per-user access)</string>
-    <string name="sheet_guide_title">Feishu Setup Guide</string>
+    <string name="sheet_guide_title">Feishu / Lark Setup Guide</string>
     <string name="guide_long_conn_title">App Bot Long-Connection (Recommended)</string>
-    <string name="guide_long_conn_steps">1. Create a custom enterprise app in the Feishu Open Platform and enable Bot capability.\n2. Grant scopes: im:message.p2p_msg:readonly and im:message:send_as_bot.\n3. Save App ID &amp; App Secret here and start the link, then enable \"Long Connection\" in Feishu Event Subscriptions for im.message.receive_v1 and publish the app.\n4. DM /whoami to the bot, save the returned tenant_key here, then add users in Access and reconnect.</string>
-    <string name="guide_long_conn_note">Note: When tenant_key is blank, only /whoami and /help work. Changing the app or tenant clears existing user grants.</string>
+    <string name="guide_long_conn_steps">1. Create a custom enterprise app in Feishu CN (open.feishu.cn) or Lark Global (open.larksuite.com) and enable Bot capability.\n2. Grant scopes: im:message.p2p_msg:readonly and im:message:send_as_bot.\n3. Choose the matching service region, save App ID &amp; App Secret here and start the link, then enable \"Long Connection\" in Event Subscriptions for im.message.receive_v1 and publish the app.\n4. DM /whoami to the bot, save the returned tenant_key here, then add users in Access and reconnect.</string>
+    <string name="guide_long_conn_note">Note: When tenant_key is blank, only /whoami and /help work. Changing the region, app, or tenant clears existing user grants.</string>
     <string name="guide_webhook_title">Group Custom Bot Webhook</string>
     <string name="guide_webhook_body_1">Add a Custom Bot to your target Feishu group and paste its Webhook URL. If keyword or signature security is enabled, fill in the matching prefix and signing secret. Switching to Webhook pauses auto-forward until you confirm the group in Settings.</string>
     <string name="guide_webhook_body_2">Credentials are encrypted with Android Keystore. Changing the webhook marks pending items for the old target as failed so you can review and retry individually.</string>
@@ -235,13 +235,15 @@
     <string name="action_connect">Connect</string>
     <string name="action_stop_service">Stop</string>
     <string name="conn_creds_title">App Credentials (Encrypted)</string>
+    <string name="region_feishu_cn">Feishu (CN)</string>
+    <string name="region_lark_global">Lark (Global)</string>
     <string name="field_app_id">App ID</string>
     <string name="placeholder_app_id">cli_xxxxxxxx</string>
     <string name="field_app_secret">App Secret</string>
     <string name="field_tenant_key">tenant_key (optional initially)</string>
     <string name="placeholder_tenant_key">DM /whoami to bot</string>
     <string name="action_test_creds">Test</string>
-    <string name="conn_creds_hint">Changing App ID or tenant_key clears existing grants. See Guide above for required scopes.</string>
+    <string name="conn_creds_hint">Changing region, App ID, or tenant_key clears existing grants. See Guide above for required scopes.</string>
     <string name="conn_manage_users">Manage users, roles &amp; alerts</string>
     <string name="pill_user_count">%1$d users</string>
 
@@ -363,6 +365,8 @@
     <string name="placeholder_match_all">All if blank</string>
     <string name="settings_filter_hint">Both filters must match when set; applies to new SMS.</string>
     <string name="action_save_rules">Save Rules</string>
+    <string name="settings_bot_language_title">Bot Reply &amp; Card Language</string>
+    <string name="settings_bot_language_sub">Applies to bot DM replies, admin alerts, and group cards</string>
 
     <string name="settings_system_title">Permissions &amp; System</string>
     <string name="label_notification_permission">Notifications</string>
@@ -401,8 +405,9 @@
     <string name="notice_deleted_local">Deleted local copy; system SMS is unaffected</string>
     <string name="notice_retry_queued">Added to delivery queue</string>
     <string name="notice_record_changed">Record status changed. Refresh to check.</string>
-    <string name="notice_bridge_identity_saved">App or tenant saved and old grants cleared. Add users, then connect.</string>
+    <string name="notice_bridge_identity_saved">Region, app, or tenant saved and old grants cleared. Add users, then connect.</string>
     <string name="notice_bridge_creds_saved">App credentials encrypted and saved. Reconnect if changed.</string>
+    <string name="notice_bot_language_saved">Bot message language updated</string>
     <string name="err_directory_identity_changed">App or tenant changed. Re-pick the contact.</string>
     <string name="err_max_users">At most 200 users can be configured.</string>
     <string name="notice_grant_saved">User role saved and applied immediately</string>

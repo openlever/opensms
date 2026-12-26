@@ -54,4 +54,17 @@ class ConnectionPolicyTest {
         assertFalse(ConnectionPolicy.configured(app.copy(storageError = true)))
         assertThrows(IllegalArgumentException::class.java) { ConnectionPolicy.switch(app.copy(storageError = true), ConnectionMode.GROUP_WEBHOOK) }
     }
+    @Test fun regionEndpointsAndStoredEnumDefaultsAreStrictAndBackwardCompatible() {
+        assertEquals(FeishuRegion.FEISHU_CN, RelaySettings().bridgeRegion)
+        assertEquals(BotLanguage.ZH, RelaySettings().botLanguage)
+        assertEquals(FeishuRegion.FEISHU_CN, FeishuRegion.fromStored(""))
+        assertEquals(FeishuRegion.LARK_GLOBAL, FeishuRegion.fromStored("LARK_GLOBAL"))
+        assertEquals(BotLanguage.ZH, BotLanguage.fromStored("unknown"))
+        assertEquals(BotLanguage.EN, BotLanguage.fromStored("EN"))
+        assertTrue(FeishuRegion.FEISHU_CN.matchesWebSocketHost("msg-frontier.feishu.cn"))
+        assertFalse(FeishuRegion.FEISHU_CN.matchesWebSocketHost("feishu.cn"))
+        assertFalse(FeishuRegion.FEISHU_CN.matchesWebSocketHost("msg-frontier.feishu.cn.evil.test"))
+        assertTrue(FeishuRegion.LARK_GLOBAL.matchesWebSocketHost("msg-frontier.larksuite.com"))
+        assertFalse(FeishuRegion.LARK_GLOBAL.matchesWebSocketHost("msg-frontier.feishu.cn"))
+    }
 }

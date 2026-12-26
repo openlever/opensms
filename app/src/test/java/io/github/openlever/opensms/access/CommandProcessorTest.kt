@@ -1,5 +1,6 @@
 package io.github.openlever.opensms.access
 
+import io.github.openlever.opensms.core.BotLanguage
 import io.github.openlever.opensms.core.RelayRules
 import io.github.openlever.opensms.data.*
 import kotlinx.coroutines.test.runTest
@@ -117,6 +118,17 @@ class CommandProcessorTest {
         assertTrue(pages.size > 1)
         assertEquals(body, pages.joinToString(""))
         assertTrue(pages.all { it.toByteArray(Charsets.UTF_8).size <= 2400 })
+    }
+
+    @Test fun englishBotLanguageRendersEnglishCommandResponses() = runTest {
+        config = config.copy(botLanguage = BotLanguage.EN)
+        assertTrue(execute(admin.openId, "test").contains("Connection test succeeded"))
+        assertTrue(execute(admin.openId, "status").contains("Role: Admin"))
+        assertTrue(execute(normal.openId, "history", "1").contains("Permission denied"))
+        assertTrue(execute("ou_unknown01", "test").contains("not authorized"))
+        assertTrue(execute(normal.openId, "sms").contains("Latest 5 visible SMS"))
+        assertTrue(execute(admin.openId, "monitor", "on").contains("SMS monitoring enabled"))
+        assertTrue(execute(admin.openId, "delete", data.rows.first().id).contains("Deleted local OpenSMS copy"))
     }
 
     private class FakeData(val rows: MutableList<SmsRecord>) : AccessData {

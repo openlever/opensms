@@ -1,5 +1,6 @@
 package io.github.openlever.opensms.access
 
+import io.github.openlever.opensms.core.BotLanguage
 import io.github.openlever.opensms.data.CommandReceipt
 import io.github.openlever.opensms.data.RelaySettings
 import kotlinx.coroutines.CancellationException
@@ -55,9 +56,14 @@ internal class DirectCommandRouter(
                 prepare(current) // Fetch credentials before reading SMS or deciding authorization.
                 currentCoroutineContext().ensureActive()
                 if (!samePolicy(current)) continue
+                val en = current.botLanguage == BotLanguage.EN
                 val text = when (receipt.kind) {
-                    "whoami" -> "open_id：${receipt.actorId}\ntenant_key：${receipt.tenantKey}\nApp ID：${receipt.originAppId}"
-                    "help" -> HELP
+                    "whoami" -> if (en) {
+                        "open_id: ${receipt.actorId}\ntenant_key: ${receipt.tenantKey}\nApp ID: ${receipt.originAppId}"
+                    } else {
+                        "open_id：${receipt.actorId}\ntenant_key：${receipt.tenantKey}\nApp ID：${receipt.originAppId}"
+                    }
+                    "help" -> if (en) HELP_EN else HELP
                     else -> execute(RemoteCommand(receipt.requestId, receipt.actorId, receipt.kind, receipt.argument, receipt.createdAt))
                 }
                 if (receipt.kind == "send") store.redact(receipt.requestId)
@@ -77,6 +83,7 @@ internal class DirectCommandRouter(
         val SELF_COMMANDS = setOf("whoami", "help")
         private val COMMANDS = SELF_COMMANDS + setOf("sms", "history", "detail", "retry", "test", "status", "delete", "monitor", "send", "sendstatus")
         const val HELP = "/whoami\n/sms [关键词]\n/detail 短信ID [内容页]\n/test\n/retry [短信ID]\n/status\n管理员另可 /history [页码] [关键词]、/delete 短信ID、/monitor on|off、/send 号码 正文、/sendstatus 任务ID。\n先由手机持有人绑定租户并添加 open_id；未登记用户不能访问短信。"
+        const val HELP_EN = "/whoami\n/sms [keyword]\n/detail <msgId> [page]\n/test\n/retry [msgId]\n/status\nAdmins also have /history [page] [keyword], /delete <msgId>, /monitor on|off, /send <number> <text>, /sendstatus <taskId>.\nThe device owner must bind tenant_key and add your open_id first; unregistered users cannot access SMS."
         fun parse(payload: ByteArray, config: RelaySettings, now: Long): CommandReceipt? = runCatching {
             if (payload.size > FeishuFrame.MAX_BYTES) return null
             val json = JSONObject(payload.toString(Charsets.UTF_8))

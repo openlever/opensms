@@ -217,10 +217,10 @@
     <!-- Connections Tab -->
     <string name="conn_sub_long_conn">支持私聊指令、角色权限、管理员通知与通讯录选人</string>
     <string name="conn_sub_webhook">单向群汇报、签名校验与失败重试（无个人权限）</string>
-    <string name="sheet_guide_title">飞书配置指南</string>
+    <string name="sheet_guide_title">飞书 / Lark 配置指南</string>
     <string name="guide_long_conn_title">应用机器人长连接（推荐）</string>
-    <string name="guide_long_conn_steps">1. 在飞书开放平台创建企业自建应用并开启机器人能力。\n2. 申请权限：im:message.p2p_msg:readonly、im:message:send_as_bot。\n3. 在本页保存 App ID 与 App Secret 并开启直连，再于飞书后台配置「使用长连接接收事件」订阅 im.message.receive_v1 并发布。\n4. 私聊机器人发送 /whoami，将返回的 tenant_key 填回保存，最后在「权限」页添加用户与角色并恢复连接。</string>
-    <string name="guide_long_conn_note">注：tenant_key 留空时仅开放 /whoami 与 /help；更换应用或租户会自动清空旧授权。</string>
+    <string name="guide_long_conn_steps">1. 在飞书中国版（open.feishu.cn）或 Lark 国际版（open.larksuite.com）开放平台创建企业自建应用并开启机器人能力。\n2. 申请权限：im:message.p2p_msg:readonly、im:message:send_as_bot。\n3. 在本页选择对应服务区域，保存 App ID 与 App Secret 并开启直连，再于开放平台配置「使用长连接接收事件」订阅 im.message.receive_v1 并发布。\n4. 私聊机器人发送 /whoami，将返回的 tenant_key 填回保存，最后在「权限」页添加用户与角色并恢复连接。</string>
+    <string name="guide_long_conn_note">注：tenant_key 留空时仅开放 /whoami 与 /help；更换服务区域、应用或租户会自动清空旧授权。</string>
     <string name="guide_webhook_title">群自定义机器人 Webhook</string>
     <string name="guide_webhook_body_1">在目标飞书群添加「自定义机器人」，复制 Webhook 地址并粘贴。如群机器人启用了安全关键词或签名校验，请对应填写消息前缀与签名密钥。切换至群 Webhook 后自动汇报默认暂停，需确认目标群后在「设置」中开启。</string>
     <string name="guide_webhook_body_2">连接凭据使用 Android Keystore 加密保存。更换群机器人后，旧目标待发项将转为失败，需逐条确认重试。</string>
@@ -235,13 +235,15 @@
     <string name="action_connect">开启飞书直连</string>
     <string name="action_stop_service">停止服务</string>
     <string name="conn_creds_title">应用凭据（本机加密）</string>
+    <string name="region_feishu_cn">飞书中国版</string>
+    <string name="region_lark_global">Lark 国际版</string>
     <string name="field_app_id">应用 App ID</string>
     <string name="placeholder_app_id">cli_xxxxxxxx</string>
     <string name="field_app_secret">应用 App Secret</string>
     <string name="field_tenant_key">租户 tenant_key（首次可留空）</string>
     <string name="placeholder_tenant_key">私聊机器人 /whoami 获取</string>
     <string name="action_test_creds">测试凭据</string>
-    <string name="conn_creds_hint">更换 App ID 或 tenant_key 会清空旧授权；详细权限清单见右上角「指南」。</string>
+    <string name="conn_creds_hint">更换区域、App ID 或 tenant_key 会清空旧授权；详细权限清单见右上角「指南」。</string>
     <string name="conn_manage_users">管理用户、角色与通知规则</string>
     <string name="pill_user_count">%1$d 位用户</string>
 
@@ -363,6 +365,8 @@
     <string name="placeholder_match_all">留空全匹配</string>
     <string name="settings_filter_hint">均填写时需同时满足；对新入库短信生效。</string>
     <string name="action_save_rules">保存规则</string>
+    <string name="settings_bot_language_title">机器人回复与卡片语言</string>
+    <string name="settings_bot_language_sub">用于私聊命令回复、管理员通知与群转发卡片</string>
 
     <string name="settings_system_title">系统权限与后台保活</string>
     <string name="label_notification_permission">通知权限</string>
@@ -401,8 +405,9 @@
     <string name="notice_deleted_local">已删除本地副本；系统短信不受影响</string>
     <string name="notice_retry_queued">已加入发送队列</string>
     <string name="notice_record_changed">记录状态已变化，请刷新查看</string>
-    <string name="notice_bridge_identity_saved">应用或租户已保存，旧授权已清空；请添加用户后开启直连</string>
+    <string name="notice_bridge_identity_saved">区域、应用或租户已保存，旧授权已清空；请添加用户后开启直连</string>
     <string name="notice_bridge_creds_saved">应用凭据已加密保存；如有变更请恢复连接</string>
+    <string name="notice_bot_language_saved">机器人消息语言已更新</string>
     <string name="err_directory_identity_changed">应用或租户已变更，请重新选择联系人</string>
     <string name="err_max_users">最多配置 200 位用户</string>
     <string name="notice_grant_saved">用户角色已保存，后续查询与重试立即采用新权限</string>

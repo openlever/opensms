@@ -9,8 +9,10 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.Telephony
 import androidx.core.content.ContextCompat
+import io.github.openlever.opensms.core.BotLanguage
 import io.github.openlever.opensms.core.RelayRules
 import io.github.openlever.opensms.core.ConnectionPolicy
+import io.github.openlever.opensms.network.FeishuCards
 import io.github.openlever.opensms.sms.SmsSubscription
 import java.time.Instant
 import java.time.ZoneId
@@ -75,17 +77,27 @@ class MessageRepository(private val context: Context, private val database: Mess
     }
 
     private fun payload(record: SmsRecord, config: RelaySettings): String {
+        val en = config.botLanguage == BotLanguage.EN
         val date = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss xxx").withZone(ZoneId.systemDefault())
             .format(Instant.ofEpochMilli(record.receivedAt))
+        val suffix = FeishuCards.truncationSuffix(config.botLanguage)
         return RelayRules.truncateUtf8(buildString {
             appendLine(config.prefix.ifBlank { "OpenSMS" })
-            appendLine("设备：${config.deviceLabel}")
-            appendLine("发送者：${record.sender}")
-            appendLine("时间：$date")
-            appendLine("订阅 ID：${if (record.subscriptionId < 0) "未知" else record.subscriptionId.toString()}")
-            appendLine("消息 ID：${record.id.take(12)}")
+            if (en) {
+                appendLine("Device: ${config.deviceLabel}")
+                appendLine("Sender: ${record.sender}")
+                appendLine("Time: $date")
+                appendLine("SIM ID: ${if (record.subscriptionId < 0) "Unknown" else record.subscriptionId.toString()}")
+                appendLine("Message ID: ${record.id.take(12)}")
+            } else {
+                appendLine("设备：${config.deviceLabel}")
+                appendLine("发送者：${record.sender}")
+                appendLine("时间：$date")
+                appendLine("订阅 ID：${if (record.subscriptionId < 0) "未知" else record.subscriptionId.toString()}")
+                appendLine("消息 ID：${record.id.take(12)}")
+            }
             appendLine()
             append(if (config.redactCodes) RelayRules.redact(record.body) else record.body)
-        })
+        }, suffix = suffix)
     }
 }

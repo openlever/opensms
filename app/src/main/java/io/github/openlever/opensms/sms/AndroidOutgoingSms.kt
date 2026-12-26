@@ -12,6 +12,7 @@ import androidx.core.net.toUri
 import androidx.room.withTransaction
 import io.github.openlever.opensms.OpenSmsApp
 import io.github.openlever.opensms.access.*
+import io.github.openlever.opensms.core.BotLanguage
 import io.github.openlever.opensms.data.OutgoingSms
 import io.github.openlever.opensms.notify.NoticePolicy
 import io.github.openlever.opensms.work.BotNoticeScheduler
@@ -27,12 +28,21 @@ class AndroidOutgoingSms(private val app: OpenSmsApp) {
     }
     private val phone = object : PhoneSms {
         override fun prepare(recipient: String, body: String): SmsPreparation {
-            check(app.packageManager.hasSystemFeature(if (Build.VERSION.SDK_INT >= 33) PackageManager.FEATURE_TELEPHONY_MESSAGING else PackageManager.FEATURE_TELEPHONY)) { "当前设备不支持手机短信。" }
-            check(ContextCompat.checkSelfPermission(app, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) { "尚未获得SEND_SMS权限，请在手机应用内授权。" }
+            val en = app.settings.current.botLanguage == BotLanguage.EN
+            check(app.packageManager.hasSystemFeature(if (Build.VERSION.SDK_INT >= 33) PackageManager.FEATURE_TELEPHONY_MESSAGING else PackageManager.FEATURE_TELEPHONY)) {
+                if (en) "This device does not support sending SMS." else "当前设备不支持手机短信。"
+            }
+            check(ContextCompat.checkSelfPermission(app, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
+                if (en) "SEND_SMS permission is not granted. Allow it inside OpenSMS on the phone." else "尚未获得SEND_SMS权限，请在手机应用内授权。"
+            }
             val subscription = SubscriptionManager.getDefaultSmsSubscriptionId()
-            check(SubscriptionManager.isValidSubscriptionId(subscription)) { "请先在手机系统设置中选择有效的默认发短信SIM。" }
+            check(SubscriptionManager.isValidSubscriptionId(subscription)) {
+                if (en) "Select a valid default SMS SIM in Android system settings first." else "请先在手机系统设置中选择有效的默认发短信SIM。"
+            }
             val count = manager(subscription).divideMessage(body).size
-            check(count in 1..10) { "短信分段超出10段，请缩短正文。" }
+            check(count in 1..10) {
+                if (en) "SMS exceeds 10 segments; shorten the message body." else "短信分段超出10段，请缩短正文。"
+            }
             return SmsPreparation(subscription, count)
         }
         override fun send(value: OutgoingSms, stillAllowed: () -> Boolean) {
@@ -51,11 +61,23 @@ class AndroidOutgoingSms(private val app: OpenSmsApp) {
         }
     }
     private val controller = OutgoingSmsController({ app.settings.current }, store, phone)
-    suspend fun execute(command: RemoteCommand): String = try { controller.execute(command) }
-    catch (_: SecurityException) { "系统拒绝发送短信权限，请在手机核对安装器与权限设置。" }
-    catch (_: UnsupportedOperationException) { "当前设备不支持该短信发送功能。" }
-    catch (error: IllegalArgumentException) { error.message ?: "短信参数无效。" }
-    catch (error: IllegalStateException) { error.message ?: "短信发送条件不满足。" }
+    suspend fun execute(command: RemoteCommand): String {
+        val en = app.settings.current.botLanguage == BotLanguage.EN
+        return try { controller.execute(command) }
+        catch (_: SecurityException) {
+            if (en) "Android denied SEND_SMS permission. Check installer and app permissions on the phone."
+            else "系统拒绝发送短信权限，请在手机核对安装器与权限设置。"
+        }
+        catch (_: UnsupportedOperationException) {
+            if (en) "This device does not support SMS sending." else "当前设备不支持该短信发送功能。"
+        }
+        catch (error: IllegalArgumentException) {
+            error.message ?: if (en) "Invalid SMS arguments." else "短信参数无效。"
+        }
+        catch (error: IllegalStateException) {
+            error.message ?: if (en) "SMS send requirements are not met." else "短信发送条件不满足。"
+        }
+    }
     @Suppress("DEPRECATION")
     private fun manager(id: Int): SmsManager = if (Build.VERSION.SDK_INT >= 31)
         app.getSystemService(SmsManager::class.java).createForSubscriptionId(id)

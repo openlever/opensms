@@ -110,6 +110,7 @@ class BridgeSession(private val app: OpenSmsApp) {
     private fun sameConnection(config: RelaySettings): Boolean {
         val current = app.settings.current
         return current.bridgeEnabled && current.accessControlEnabled && !current.storageError &&
+            current.bridgeRegion == config.bridgeRegion &&
             current.bridgeAppId == config.bridgeAppId && current.botAppSecret == config.botAppSecret
     }
     companion object {

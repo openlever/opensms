@@ -1,5 +1,6 @@
 package io.github.openlever.opensms.access
 
+import io.github.openlever.opensms.core.FeishuRegion
 import io.github.openlever.opensms.data.RelaySettings
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -118,6 +119,7 @@ class FeishuDirectoryTest {
     @Test fun directorySelectionsAreBoundToAppAndTenantAndFailClosedOnDecryptionError() {
         val origin = DirectoryIdentity.of(config)
         assertTrue(origin.matches(config))
+        assertFalse(origin.matches(config.copy(bridgeRegion = FeishuRegion.LARK_GLOBAL)))
         assertFalse(origin.matches(config.copy(bridgeAppId = "cli_other00001")))
         assertFalse(origin.matches(config.copy(bridgeTenant = "tenant2")))
         assertFalse(origin.matches(config.copy(storageError = true)))

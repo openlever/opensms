@@ -1,12 +1,20 @@
 package io.github.openlever.opensms.access
 
+import io.github.openlever.opensms.core.FeishuRegion
 import io.github.openlever.opensms.data.RelaySettings
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class DirectoryIdentity(val appId: String, val tenantKey: String) {
-    fun matches(config: RelaySettings) = !config.storageError && config.bridgeAppId == appId && config.bridgeTenant == tenantKey
-    companion object { fun of(config: RelaySettings) = DirectoryIdentity(config.bridgeAppId, config.bridgeTenant) }
+data class DirectoryIdentity(
+    val appId: String,
+    val tenantKey: String,
+    val region: FeishuRegion = FeishuRegion.FEISHU_CN,
+) {
+    fun matches(config: RelaySettings) = !config.storageError &&
+        config.bridgeAppId == appId && config.bridgeTenant == tenantKey && config.bridgeRegion == region
+    companion object {
+        fun of(config: RelaySettings) = DirectoryIdentity(config.bridgeAppId, config.bridgeTenant, config.bridgeRegion)
+    }
 }
 data class DirectoryDepartment(val id: String, val name: String)
 data class DirectoryMember(val openId: String, val name: String)

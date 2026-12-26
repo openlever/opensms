@@ -50,16 +50,17 @@ class FeishuClient(private val http: OkHttpClient = OkHttpClient.Builder()
 
     companion object {
         fun createBody(config: RelaySettings, text: String, timestamp: Long): String {
-            var safeText = RelayRules.truncateUtf8(text)
+            val suffix = FeishuCards.truncationSuffix(config.botLanguage)
+            var safeText = RelayRules.truncateUtf8(text, suffix = suffix)
             while (true) {
                 val json = JSONObject().put("msg_type", "interactive")
-                    .put("card", FeishuCards.bounded(safeText))
+                    .put("card", FeishuCards.bounded(safeText, language = config.botLanguage))
                 if (config.secret.isNotBlank()) {
                     json.put("timestamp", timestamp.toString()).put("sign", RelayRules.signature(timestamp, config.secret))
                 }
                 val encoded = json.toString()
                 if (encoded.toByteArray(Charsets.UTF_8).size <= 19_000) return encoded
-                safeText = RelayRules.truncateUtf8(safeText, (safeText.toByteArray(Charsets.UTF_8).size * 0.75).toInt())
+                safeText = RelayRules.truncateUtf8(safeText, (safeText.toByteArray(Charsets.UTF_8).size * 0.75).toInt(), suffix)
             }
         }
 

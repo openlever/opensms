@@ -1,5 +1,6 @@
 package io.github.openlever.opensms.access
 
+import io.github.openlever.opensms.core.BotLanguage
 import io.github.openlever.opensms.data.*
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
@@ -133,5 +134,14 @@ class OutgoingSmsControllerTest {
     @Test fun onlyTheAtomicInsertWinnerMayDispatch() = runTest {
         competingSubmitter = true
         assertTrue(send().contains("正在提交")); assertEquals(0, sent)
+    }
+    @Test fun englishBotLanguageRendersEnglishOutboundSmsReceipts() = runTest {
+        config = config.copy(botLanguage = BotLanguage.EN)
+        val result = send("send-en")
+        assertTrue(result.contains("Outbound SMS Task"))
+        assertTrue(result.contains("Submitted, awaiting carrier receipt"))
+        assertTrue(result.contains("Submitted to phone"))
+        config = config.copy(users = listOf(admin.copy(role = FeishuRole.NORMAL)))
+        assertTrue(send("send-en-denied").contains("Permission denied"))
     }
 }

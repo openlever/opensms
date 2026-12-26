@@ -5,11 +5,15 @@ This file documents notable features and compatibility changes across **OpenSMS*
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-27
+
 ### Added
-- 完整中英双语国际化支持：新增英文默认资源（`res/values/strings.xml`）与简体中文资源（`res/values-zh/strings.xml`），支持应用内一键切换「跟随系统 / 中文 / English」并集成 Android 13+ 系统级应用语言偏好。
-- 新增 **Material You 自适应与单色主题启动图标**，适配现代 Android 桌面动态取色与图标形状。
-- 新增标签触发的 GitHub Releases 自动构建发布工作流（[`.github/workflows/release.yml`](.github/workflows/release.yml)），自动运行单元测试、Android Lint、Debug/Release APK 构建（支持可选 `OPENSMS_STORE_*` / `OPENSMS_KEY_*` 密钥签名，未配置时自动回退为未签名 Release + Debug APK）并生成 `SHA256SUMS.txt` 校验和。
-- 新增全量英文文档（[`README.en.md`](README.en.md)）、开源行为准则（[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)）以及中英双语 Issue / PR 模板。
+- **飞书中国版 / Lark 国际版服务区域切换**：应用机器人长连接原生支持 `Feishu CN`（`open.feishu.cn` / `accounts.feishu.cn`）与 `Lark Global`（`open.larksuite.com` / `accounts.larksuite.com`）区域切换，并在 WebSocket 握手校验中强制核验区域域名后缀；切换区域视为应用身份变更，自动清空旧授权与凭证缓存。
+- **机器人回复与卡片语言切换**：在「设置 → 监听与规则」新增独立机器人消息语言开关（`中文` / `English`），覆盖全部私聊命令回复、管理员新短信推送、每日心跳汇报、远程发信回执与群 Webhook Card 2.0 卡片。
+- **完整中英双语国际化**：新增英文默认资源（`res/values/strings.xml`）与简体中文资源（`res/values-zh/strings.xml`），支持应用内一键切换「跟随系统 / 中文 / English」并集成 Android 13+ 系统级应用语言偏好。
+- **Material You 自适应与单色主题启动图标**，适配现代 Android 桌面动态取色与图标形状，同步新增深色主题启动页配置与透明镂空状态栏图标。
+- **标签触发的 GitHub Releases 自动发版工作流**（[`.github/workflows/release.yml`](.github/workflows/release.yml)），自动运行单元测试、Android Lint、Debug/Release APK 构建（支持可选 `OPENSMS_STORE_*` / `OPENSMS_KEY_*` 密钥签名，未配置时自动回退为未签名 Release + Debug APK）并生成 `SHA256SUMS.txt` 校验和。
+- 全量英文文档（[`README.en.md`](README.en.md)）、开源行为准则（[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)）以及中英双语 Issue / PR 模板。
 
 ### Changed
 - 项目正式更名为 **OpenSMS**，同步迁移仓库地址至 `openlever/opensms`、Android 包名与 `applicationId` 至 `io.github.openlever.opensms`，并将 Release 签名环境变量统一更名为 `OPENSMS_*`。

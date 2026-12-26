@@ -1,9 +1,45 @@
 package io.github.openlever.opensms.core
 
 import io.github.openlever.opensms.data.RelaySettings
+import java.util.Locale
 
 enum class ConnectionMode(val label: String) {
     APP_LONG_CONNECTION("应用机器人长连接"), GROUP_WEBHOOK("群机器人 Webhook")
+}
+
+enum class FeishuRegion(
+    val apiBase: String,
+    val tokenUrl: String,
+    val hostSuffix: String,
+) {
+    FEISHU_CN(
+        apiBase = "https://open.feishu.cn",
+        tokenUrl = "https://accounts.feishu.cn/oauth/v3/token",
+        hostSuffix = ".feishu.cn",
+    ),
+    LARK_GLOBAL(
+        apiBase = "https://open.larksuite.com",
+        tokenUrl = "https://accounts.larksuite.com/oauth/v3/token",
+        hostSuffix = ".larksuite.com",
+    );
+
+    fun matchesWebSocketHost(host: String): Boolean {
+        val normalized = host.lowercase(Locale.ROOT)
+        return normalized.endsWith(hostSuffix) && normalized.length > hostSuffix.length
+    }
+
+    companion object {
+        fun fromStored(value: String?): FeishuRegion = entries.firstOrNull { it.name == value } ?: FEISHU_CN
+    }
+}
+
+enum class BotLanguage {
+    ZH,
+    EN;
+
+    companion object {
+        fun fromStored(value: String?): BotLanguage = entries.firstOrNull { it.name == value } ?: ZH
+    }
 }
 
 object ConnectionPolicy {

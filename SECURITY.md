@@ -7,8 +7,8 @@ Security fixes are provided for the latest release line and `main` branch only.
 
 | Version | Supported |
 | --- | :---: |
-| `1.6.x` / `main` | ✅ |
-| `< 1.6.0` | ❌ |
+| `1.7.x` / `main` | ✅ |
+| `< 1.7.0` | ❌ |
 
 ## Threat Model & Boundaries / 威胁模型与安全边界
 
@@ -21,8 +21,8 @@ Security fixes are provided for the latest release line and `main` branch only.
   APK 与仓库中不包含任何共享应用密钥或默认授权用户；发布签名凭据（`OPENSMS_STORE_*` / `OPENSMS_KEY_*`）仅通过本地环境变量或 GitHub Secrets 注入，严禁提交至仓库。
 - **Local SMS Archive / 本地短信归档**: Archived SMS copies live in an app-private Room database protected by the Android app sandbox (**full-database encryption is not implemented**); a rooted or compromised device may read the local database.  
   短信副本保存在应用私有的 Room 数据库中，依赖 Android 应用沙箱保护，**未做数据库整体加密**；在已 root 或失陷的设备上本地数据库可能被读取。
-- **Network Transport / 网络传输**: `network_security_config.xml` blocks cleartext HTTP and trusts system CAs only; official Feishu / Lark endpoint allowlists (`open.feishu.cn` / `accounts.feishu.cn` for App Long Connection; `open.feishu.cn` & `open.larksuite.com` for Group Webhook) are enforced in Kotlin URL validation.  
-  通过 `network_security_config.xml` 强制禁用明文 HTTP 且仅信任系统 CA；飞书 / Lark 官方域名白名单（应用长连接固定 `open.feishu.cn` / `accounts.feishu.cn`，群 Webhook 限制为 `open.feishu.cn` 与 `open.larksuite.com`）由 Kotlin 校验层强制执行。
+- **Network Transport / 网络传输**: `network_security_config.xml` blocks cleartext HTTP and trusts system CAs only; official Feishu / Lark endpoint allowlists (`open.feishu.cn` / `accounts.feishu.cn` for Feishu CN and `open.larksuite.com` / `accounts.larksuite.com` for Lark Global, plus region-locked WebSocket host suffix validation and official Webhook host allowlists) are enforced in Kotlin URL validation.  
+  通过 `network_security_config.xml` 强制禁用明文 HTTP 且仅信任系统 CA；飞书 / Lark 官方域名白名单（应用长连接严格区分中国版 `open.feishu.cn` / `accounts.feishu.cn` 与国际版 `open.larksuite.com` / `accounts.larksuite.com`，并校验 WebSocket 区域域名后缀；群 Webhook 限制为 `open.feishu.cn` 与 `open.larksuite.com`）由 Kotlin 校验层强制执行。
 - **Remote Send & Live RBAC / 远程发信与权限边界**: Admin `/send` is disabled by default and requires explicit owner activation plus `SEND_SMS`; every query, detail, and retry re-validates the latest role, 15-minute window, and RE2 regex before execution.  
   管理员 `/send` 功能默认关闭，需持有人显式开启并授予 `SEND_SMS`；所有角色查询、详情与重试请求均在执行前实时重新校验最新权限、时间窗口与 RE2 正则。
 

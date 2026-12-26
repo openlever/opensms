@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.openlever.opensms.R
 import io.github.openlever.opensms.core.ConnectionMode
+import io.github.openlever.opensms.core.FeishuRegion
 import io.github.openlever.opensms.core.RelayRules
 import io.github.openlever.opensms.data.RelaySettings
 
@@ -148,9 +149,10 @@ internal fun AppConnectionPanel(model: BridgeViewModel, manageUsers: () -> Unit)
     val config by model.settings.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
     val state by model.bridgeState.collectAsStateWithLifecycle()
-    var draft by remember(config.botAppSecret, config.bridgeAppId, config.bridgeTenant) { mutableStateOf(config) }
+    var draft by remember(config.botAppSecret, config.bridgeAppId, config.bridgeTenant, config.bridgeRegion) { mutableStateOf(config) }
     var secretVisible by remember { mutableStateOf(false) }
-    val dirty = draft.bridgeAppId != config.bridgeAppId ||
+    val dirty = draft.bridgeRegion != config.bridgeRegion ||
+        draft.bridgeAppId != config.bridgeAppId ||
         draft.botAppSecret != config.botAppSecret ||
         draft.bridgeTenant != config.bridgeTenant
 
@@ -212,9 +214,18 @@ internal fun AppConnectionPanel(model: BridgeViewModel, manageUsers: () -> Unit)
         }
     }
 
-    // 2. Compact credentials card (no wasted secret-toggle row, side-by-side save/test)
+    // 2. Compact credentials card (region switcher, secret toggle, side-by-side save/test)
     PanelCard {
         PanelHeader(stringResource(R.string.conn_creds_title), Icons.Outlined.Key)
+        SegmentedTabSwitcher(
+            labels = listOf(
+                stringResource(R.string.region_feishu_cn),
+                stringResource(R.string.region_lark_global),
+            ),
+            selectedIndex = FeishuRegion.entries.indexOf(draft.bridgeRegion),
+            enabled = !busy,
+            onSelect = { index -> draft = draft.copy(bridgeRegion = FeishuRegion.entries[index]) },
+        )
         Field(
             label = stringResource(R.string.field_app_id),
             value = draft.bridgeAppId,

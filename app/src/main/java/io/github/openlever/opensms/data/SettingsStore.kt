@@ -1,6 +1,8 @@
 package io.github.openlever.opensms.data
 
+import io.github.openlever.opensms.core.BotLanguage
 import io.github.openlever.opensms.core.ConnectionMode
+import io.github.openlever.opensms.core.FeishuRegion
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -34,6 +36,8 @@ data class RelaySettings(
     val botAppSecret: String = "",
     val bridgeAppId: String = "",
     val bridgeTenant: String = "",
+    val bridgeRegion: FeishuRegion = FeishuRegion.FEISHU_CN,
+    val botLanguage: BotLanguage = BotLanguage.ZH,
     val users: List<FeishuUserGrant> = emptyList(),
     val notifyAdmins: Boolean = true,
     val heartbeatEnabled: Boolean = true,
@@ -69,6 +73,7 @@ class SettingsStore(context: Context) {
             put("accessControlEnabled", clean.accessControlEnabled); put("bridgeEnabled", clean.bridgeEnabled)
             put("botAppSecret", clean.botAppSecret)
             put("bridgeAppId", clean.bridgeAppId); put("bridgeTenant", clean.bridgeTenant)
+            put("bridgeRegion", clean.bridgeRegion.name); put("botLanguage", clean.botLanguage.name)
             put("notifyAdmins", clean.notifyAdmins); put("heartbeatEnabled", clean.heartbeatEnabled)
             put("heartbeatTime", clean.heartbeatTime); put("remoteSmsEnabled", clean.remoteSmsEnabled)
             put("noticeEpoch", clean.noticeEpoch)
@@ -104,6 +109,8 @@ class SettingsStore(context: Context) {
                 bridgeEnabled = json.optBoolean("bridgeEnabled", false) && json.optString("botAppSecret").isNotBlank(),
                 botAppSecret = json.optString("botAppSecret"), bridgeAppId = json.optString("bridgeAppId"),
                 bridgeTenant = json.optString("bridgeTenant"),
+                bridgeRegion = FeishuRegion.fromStored(json.optString("bridgeRegion")),
+                botLanguage = BotLanguage.fromStored(json.optString("botLanguage")),
                 notifyAdmins = json.optBoolean("notifyAdmins", true), heartbeatEnabled = json.optBoolean("heartbeatEnabled", true),
                 heartbeatTime = json.optString("heartbeatTime", "09:00"), remoteSmsEnabled = json.optBoolean("remoteSmsEnabled", false),
                 noticeEpoch = json.optLong("noticeEpoch", 0),

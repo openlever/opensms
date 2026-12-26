@@ -1,6 +1,7 @@
 package io.github.openlever.opensms.access
 
 import io.github.openlever.opensms.BuildConfig
+import io.github.openlever.opensms.core.FeishuRegion
 import io.github.openlever.opensms.data.RelaySettings
 import io.github.openlever.opensms.network.FeishuCards
 import okhttp3.*
@@ -17,28 +18,38 @@ internal class FeishuDirectApi(
     internal val http: OkHttpClient = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS).callTimeout(30, TimeUnit.SECONDS)
         .followRedirects(false).followSslRedirects(false).build(),
-    private val base: String = "https://open.feishu.cn",
-    private val tokenUrl: String = "https://accounts.feishu.cn/oauth/v3/token",
+    private val base: String? = null,
+    private val tokenUrl: String? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    private var cachedFor: Pair<String, String>? = null
+    private var cachedFor: Triple<FeishuRegion, String, String>? = null
     private var cachedToken = ""
     private var validUntil = 0L
+
+    private fun apiBase(config: RelaySettings): String = (base ?: config.bridgeRegion.apiBase).trimEnd('/')
+    private fun authTokenUrl(config: RelaySettings): String = tokenUrl ?: config.bridgeRegion.tokenUrl
+
     fun endpoint(config: RelaySettings): FeishuEndpoint {
-        val value = post("$base/callback/ws/endpoint", JSONObject().put("AppID", config.bridgeAppId).put("AppSecret", config.botAppSecret))
+        val value = post("${apiBase(config)}/callback/ws/endpoint", JSONObject().put("AppID", config.bridgeAppId).put("AppSecret", config.botAppSecret))
         val data = value.getJSONObject("data")
         val url = data.getString("URL")
-        // Only the trusted bootstrap response supplies the URL; no caller-controlled credential destination.
+        // Only the trusted bootstrap response supplies the URL; validate scheme, region host suffix, and URL parts.
         val parsed = url.replaceFirst("wss://", "https://").toHttpUrl()
-        require(url.startsWith("wss://") && parsed.username.isEmpty() && parsed.password.isEmpty() && parsed.fragment == null) { "飞书长连接地址无效" }
+        require(
+            url.startsWith("wss://") &&
+                parsed.username.isEmpty() &&
+                parsed.password.isEmpty() &&
+                parsed.fragment == null &&
+                config.bridgeRegion.matchesWebSocketHost(parsed.host),
+        ) { "飞书长连接地址无效" }
         val service = parsed.queryParameter("service_id")?.toIntOrNull() ?: error("飞书未返回服务ID")
         return FeishuEndpoint(url, service, (data.optJSONObject("ClientConfig")?.optLong("PingInterval", 120) ?: 120).coerceIn(1, 3600))
     }
     @Synchronized
     fun prepare(config: RelaySettings): String {
-        val identity = config.bridgeAppId to config.botAppSecret
+        val identity = Triple(config.bridgeRegion, config.bridgeAppId, config.botAppSecret)
         if (cachedFor == identity && clock() < validUntil) return cachedToken
-        val value = post(tokenUrl, JSONObject().put("grant_type", "client_credentials")
+        val value = post(authTokenUrl(config), JSONObject().put("grant_type", "client_credentials")
             .put("client_id", config.bridgeAppId).put("client_secret", config.botAppSecret))
         val token = value.getString("access_token")
         require(token.isNotBlank() && token.length <= 32_768) { "飞书访问凭证无效" }
@@ -51,7 +62,7 @@ internal class FeishuDirectApi(
     fun invalidateToken() { validUntil = 0 }
 
     internal fun contactGet(config: RelaySettings, path: List<String>, params: List<Pair<String, String>>): JSONObject {
-        val url = base.toHttpUrl().newBuilder().addPathSegments("open-apis/contact/v3")
+        val url = apiBase(config).toHttpUrl().newBuilder().addPathSegments("open-apis/contact/v3")
         path.forEach { url.addPathSegment(it) }
         params.forEach { (name, value) -> url.addQueryParameter(name, value) }
         val request = Request.Builder().url(url.build()).header("Authorization", "Bearer ${prepare(config)}")
@@ -65,8 +76,9 @@ internal class FeishuDirectApi(
         val token = prepare(config)
         check(stillAllowed()) { "配置或授权已变化，稍后重新检查" }
         try {
-            post("$base/open-apis/im/v1/messages?receive_id_type=open_id", JSONObject()
-                .put("receive_id", actor).put("msg_type", "interactive").put("content", FeishuCards.bounded(text).toString())
+            post("${apiBase(config)}/open-apis/im/v1/messages?receive_id_type=open_id", JSONObject()
+                .put("receive_id", actor).put("msg_type", "interactive")
+                .put("content", FeishuCards.bounded(text, language = config.botLanguage).toString())
                 .put("uuid", uuid), token)
         } catch (error: Exception) {
             synchronized(this) { validUntil = 0 } // Expired/revoked tokens refresh before the next authorized retry.

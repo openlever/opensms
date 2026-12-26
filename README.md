@@ -42,7 +42,7 @@
 ---
 
 > [!NOTE]
-> **当前版本 `v1.6.0`（`versionCode 8`）** · 应用包名 `io.github.openlever.opensms` · 最低支持 Android 10（API 29），`compileSdk 36.1` / `targetSdk 36` · 面向可信手机持有人通过侧载 / ADB 自用或小团队内部部署。项目不预置共享应用密钥，全部凭据保留在本机。
+> **当前版本 `v1.7.0`（`versionCode 9`）** · 应用包名 `io.github.openlever.opensms` · 最低支持 Android 10（API 29），`compileSdk 36.1` / `targetSdk 36` · 面向可信手机持有人通过侧载 / ADB 自用或小团队内部部署。项目不预置共享应用密钥，全部凭据保留在本机。
 
 <a id="features"></a>
 
@@ -51,12 +51,12 @@
 | 能力模块 | 核心特性说明 |
 | --- | --- |
 | 📶 **指定单卡精准监听** | 按 Android 系统订阅 ID 监听单张已启用的实体 SIM 或 eSIM，忽略其他卡槽及无法确认来源的短信；自动合并长短信、按发送者/正文/时间/订阅去重，并本地 Room 归档（列表展示搜索结果最近 500 条；手动历史导入最多 1000 条且仅归档不触发推送）。 |
-| ⚡ **零服务端飞书长连接** | 手机端原生 OkHttp WebSocket 直连飞书开放平台（当前默认对接中国区 `open.feishu.cn`，支持心跳、protobuf 分片合包与断线重连，不依赖外部服务器），无需公网主机、域名或回调 URL。 |
+| ⚡ **零服务端飞书 / Lark 长连接** | 手机端原生 OkHttp WebSocket 直连飞书中国版（`open.feishu.cn`）或 **Lark 国际版（`open.larksuite.com`）**开放平台，支持区域切换、WebSocket 域名后缀核验、心跳、protobuf 分片合包与断线重连，无需公网主机、域名或回调 URL。 |
 | 🔐 **三类角色 + RE2 正则鉴权** | 内置「管理员 / 普通用户 / 限定用户」分级访问控制，未登记用户默认拒绝；限定用户基于线性时间 [RE2/J](https://github.com/google/re2j) 引擎按标题（正文首行）或正文正则过滤；支持组织通讯录内存分页选人（固定 `open_id`）及手动登记，每次查询与重试均重新鉴权。 |
 | 🔔 **管理员推送与每日心跳** | 长连接默认向所有已启用管理员私聊推送新短信，并按手机本地时间（默认 `09:00`，可在「权限」页调整或关闭）发送每日心跳（按本地日期去重，不含短信正文）。所有飞书消息统一采用 **Card 2.0** 纯文本组件，默认对独立 4–8 位数字脱敏（本机仍保留原文）。 |
 | 📤 **可选管理员 `/send` 发信** | 默认关闭；经手机持有人显式开启并授予 `SEND_SMS` 后，管理员可通过 `/send 号码 正文` 经系统默认短信 SIM 直接提交，并配合 `/sendstatus 任务ID` 查询分段系统回执；按命令 ID 原子幂等，不自动重发。 |
 | 🪝 **群 Webhook 单向备选** | 完整保留飞书 / Lark 群自定义机器人 Webhook 模式，支持官方 HTTPS 地址校验、签名、关键词前缀、设备标签、发送者/正文包含过滤、最多 8 次持久退避重试与人工重试；与长连接**互斥运行**，凭据独立保存。 |
-| 🌐 **中英双语国际化** | 完整内置英文（默认）与简体中文双语资源，支持应用内一键切换「跟随系统 / 中文 / English」，并集成 Android 13+ 系统级「应用语言」偏好设置。 |
+| 🌐 **应用与机器人双语国际化** | 完整内置英文（默认）与简体中文界面资源（支持应用内一键切换「跟随系统 / 中文 / English」与 Android 13+ 系统级应用语言），并在「设置 → 监听与规则」提供独立的**机器人回复与卡片语言**选项（`中文` / `English`），覆盖私聊回复、管理员通知与群转发卡片。 |
 | 🎨 **本地加密、M3 界面与自适应图标** | App Secret、Webhook 密钥与角色授权列表均由 Android Keystore（AES-GCM）本机加密并关闭云备份/设备迁移；纯原生 Jetpack Compose Material 3（无 WebView），五大紧凑单屏运维页面，配备 **Material You 自适应与单色主题图标**，支持深色模式、Android 12+ 动态取色、大字号缩放与横屏 `NavigationRail`。 |
 | 🚀 **自动化 CI 与 GitHub Releases** | 内置防滥用安全门禁 CI（[`.github/workflows/android.yml`](.github/workflows/android.yml)）与标签触发的自动发版工作流（[`.github/workflows/release.yml`](.github/workflows/release.yml)），自动运行测试、Lint、APK 构建并附带 `SHA256SUMS.txt` 校验和。 |
 
@@ -194,7 +194,7 @@ flowchart LR
 
 #### 2. 手机端六步接入流程
 
-1. 打开 APK「机器人」页，选择**应用长连接**，填写 `App ID` 与 `App Secret`（`tenant_key` 首次可留空），保存后点击**「开启飞书直连」**。
+1. 打开 APK「机器人」页，选择**应用长连接**与对应服务区域（**飞书中国版**或 **Lark 国际版**），填写 `App ID` 与 `App Secret`（`tenant_key` 首次可留空），保存后点击**「开启飞书直连」**。
 2. 在飞书开放平台「事件与回调」选择**「使用长连接接收事件」**，订阅 `im.message.receive_v1`，创建版本并发布。（若控制台提示未检测到客户端，保持手机直连开启后重试保存。）
 3. 在飞书私聊该机器人发送 `/whoami`，将返回的 `tenant_key` 填回 APK 保存。（绑定或更换租户会自动清空旧授权。）
 4. 进入 APK「权限」页，通过**「通讯录选人」**或手动填入 `/whoami` 返回的 `open_id`，为成员分配角色（限定用户另配 RE2 正则）并保存，随后恢复长连接。
@@ -375,7 +375,7 @@ export OPENSMS_KEY_ALIAS=your-key-alias
 
 #### 通过 GitHub Actions 自动发布 Release
 
-推送符合语义化格式的标签（如 `git tag v1.6.0 && git push origin v1.6.0`）或在 Actions 页面手动运行 `Release` 工作流，即会自动运行校验、单元测试、Lint 与构建并发布 GitHub Release（附带 APK 与 `SHA256SUMS.txt`）。如需 CI 输出已签名的 Release APK，可在仓库 Secrets 中同时配置以下 4 项（未配置时自动回退为未签名 Release APK + Debug APK）：
+推送符合语义化格式的标签（如 `git tag v1.7.0 && git push origin v1.7.0`）或在 Actions 页面手动运行 `Release` 工作流，即会自动运行校验、单元测试、Lint 与构建并发布 GitHub Release（附带 APK 与 `SHA256SUMS.txt`）。如需 CI 输出已签名的 Release APK，可在仓库 Secrets 中同时配置以下 4 项（未配置时自动回退为未签名 Release APK + Debug APK）：
 
 - `OPENSMS_STORE_BASE64`（`.jks` 密钥库的 Base64 编码）
 - `OPENSMS_STORE_PASSWORD`
